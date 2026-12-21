@@ -331,9 +331,24 @@ func TestPruneConcurrentWithReplays(t *testing.T) {
 		orig[cmd(i).IdempotencyKey] = r.Outcome.Result.TransactionID
 	}
 	before := s.count(t, "SELECT count(*) FROM idempotency_records")
-	time.Sleep(20 * time.Millisecond)
+	time.Sleep(20 * time.Millisecond) // every record is now older than the 10 ms prune threshold
 	var wg sync.WaitGroup
 	stop := make(chan struct{})
+	var replayed atomic.Int64
+	// waitReplays blocks until the replay goroutines have made at least n more
+	// replays, so prune really overlaps with replays however slow the host is
+	// (REV-3); a hang or an early failure ends it.
+	waitReplays := func(n int64) {
+		target := replayed.Load() + n
+		deadline := time.Now().Add(10 * time.Second)
+		for replayed.Load() < target && !t.Failed() {
+			if time.Now().After(deadline) {
+				t.Errorf("replays stalled at %d, want %d", replayed.Load(), target)
+				return
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
 	for g := range 6 {
 		wg.Add(1)
 		go func() {
@@ -351,9 +366,11 @@ func TestPruneConcurrentWithReplays(t *testing.T) {
 					t.Errorf("replay %s: %+v %v", c.IdempotencyKey, r, err)
 					return
 				}
+				replayed.Add(1)
 			}
 		}()
 	}
+	waitReplays(6) // replays are running before the first prune
 	var compacted int64
 	for range 3 {
 		n, err := postgres.Prune(ctx, s.db.App, postgres.PruneOptions{OlderThan: 10 * time.Millisecond})
@@ -362,9 +379,9 @@ func TestPruneConcurrentWithReplays(t *testing.T) {
 			break
 		}
 		compacted += n
-		time.Sleep(30 * time.Millisecond)
+		waitReplays(6) // and keep running between prunes
 	}
-	time.Sleep(50 * time.Millisecond)
+	waitReplays(keys) // more replays after the last prune, now served from compacted records
 	close(stop)
 	wg.Wait()
 	if compacted < keys {

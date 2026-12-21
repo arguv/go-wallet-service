@@ -279,9 +279,16 @@ func scopeOf(t *testing.T, s *stack, key string) string {
 // retry the same key; after an unknown outcome or IN_PROGRESS let the lease
 // lapse (stale takeover or replay); after SERVICE_UNAVAILABLE (nothing
 // committed, claim released) simply retry.
+//
+// It is bounded by time (30 s), not by a fixed number of tries, so a slow host
+// that needs more retries before the injected faults stop does not fail a
+// correct service (REV-3).
 func settleKey(ctx context.Context, s *stack, c app.Call, key string, do func() (app.CommandResult, error)) (app.CommandResult, int, error) {
 	var last error
-	for try := 1; try <= 40; try++ {
+	deadline := time.Now().Add(30 * time.Second)
+	try := 0
+	for time.Now().Before(deadline) {
+		try++
 		res, err := do()
 		// tests assert a subset of codes; anything else fails the test
 		//exhaustive:ignore
@@ -299,5 +306,5 @@ func settleKey(ctx context.Context, s *stack, c app.Call, key string, do func() 
 		}
 		last = err
 	}
-	return app.CommandResult{}, 40, fmt.Errorf("not settled after 40 tries: %w", last)
+	return app.CommandResult{}, try, fmt.Errorf("not settled after %d tries in 30s: %w", try, last)
 }

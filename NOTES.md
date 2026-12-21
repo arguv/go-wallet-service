@@ -136,16 +136,24 @@ The four Low defects found in manual QA and accepted at delivery are fixed:
 
 `CheckRestrictedRole` also refuses PostgreSQL superusers now (part of SEC-3).
 
+Two test-robustness findings from the review are fixed too:
+
+- **REV-3:** integration tests no longer depend on fixed timing where a slow
+  host could fail a correct build. The same-key REST test holds the winner
+  until another request has seen it in progress; the prune/replay overlap
+  waits for replay progress; the contract matrix polls readiness after the
+  database comes back; `settleKey` retries for up to 30 s instead of a fixed
+  40 tries; the gRPC connection-timeout test keeps its firm lower bound and
+  allows up to 20 s. The remaining fixed sleeps are pauses inside bounded
+  polling loops, record-age waits before a prune, or negative checks ("nothing
+  happened in this window"), which a slow host can only weaken, never fail.
+- **REV-4:** the oversized gRPC `Transfer` audit row is polled for (and then
+  re-checked to stay exactly one) instead of counted at once.
+
 ## Open Low findings
 
 From the review and security passes of the original delivery; none blocks use.
 
-- **REV-3:** integration tests use fixed `time.Sleep` windows (winner hold,
-  stream-limit quiet window, connection-timeout window). Stable locally, but a
-  slow CI host could stretch them; condition polling would be sturdier.
-- **REV-4:** `TestLimitsPanicAndRateLimit` counts the audit row of an oversized
-  gRPC `Transfer` right after the client sees the error, while grpc-go writes
-  that row in a deferred stats callback. It should poll with a bounded wait.
 - **REV-5:** gRPC `Transfer` refusals that happen before the interceptors (a
   malformed protobuf body, an unsupported `grpc-encoding`) are not audited;
   only the oversized-message case is. The REST equivalent is audited.
