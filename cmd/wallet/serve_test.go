@@ -154,12 +154,17 @@ func TestServeEndToEndAndGracefulShutdown(t *testing.T) {
 	}
 }
 
-// R-DB-2: serve refuses the table-owner role before listening.
+// R-DB-2: serve refuses the table-owner role and any superuser before listening.
 func TestServeRefusesOwnerRole(t *testing.T) {
 	db := pgtest.NewDB(t)
-	code, _, errOut := runCmd(t, map[string]string{"WALLET_DATABASE_URL": db.OwnerDSN, "WALLET_REST_ADDR": "127.0.0.1:0",
-		"WALLET_GRPC_ADDR": "127.0.0.1:0"}, "serve")
-	if code != exitUsageCfg || !strings.Contains(errOut, "table owner") {
-		t.Fatalf("serve as owner: %d %s", code, errOut)
+	for _, c := range []struct{ name, dsn, want string }{
+		{"owner", db.OwnerDSN, "table owner"},
+		{"superuser", db.SuperDSN, "superuser"},
+	} {
+		code, _, errOut := runCmd(t, map[string]string{"WALLET_DATABASE_URL": c.dsn, "WALLET_REST_ADDR": "127.0.0.1:0",
+			"WALLET_GRPC_ADDR": "127.0.0.1:0"}, "serve")
+		if code != exitUsageCfg || !strings.Contains(errOut, c.want) {
+			t.Fatalf("serve as %s: %d %s", c.name, code, errOut)
+		}
 	}
 }

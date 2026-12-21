@@ -46,15 +46,22 @@ func NewPool(ctx context.Context, dsn string, o PoolOptions) (*pgxpool.Pool, err
 	return p, nil
 }
 
-// CheckRestrictedRole refuses a connection whose user owns the ledger tables
-// (R-DB-2: serve/reconcile/prune/seed must run as the restricted app role).
+// CheckRestrictedRole refuses a connection whose user is a superuser or owns
+// the ledger tables (R-DB-2: serve/reconcile/prune/seed must run as the
+// restricted app role). A superuser bypasses every grant the migrations set
+// up, so it is refused even though it is not the table owner.
 func CheckRestrictedRole(ctx context.Context, p *pgxpool.Pool) error {
-	var notOwner bool
-	err := p.QueryRow(ctx, "SELECT tableowner <> current_user FROM pg_tables WHERE schemaname = 'public' AND tablename = 'ledger_entries'").Scan(&notOwner)
+	var super, owner bool
+	err := p.QueryRow(ctx, `SELECT r.rolsuper, t.tableowner = current_user
+FROM pg_roles r CROSS JOIN pg_tables t
+WHERE r.rolname = current_user AND t.schemaname = 'public' AND t.tablename = 'ledger_entries'`).Scan(&super, &owner)
 	if err != nil {
 		return fmt.Errorf("postgres: role check (are migrations applied?): %w", err)
 	}
-	if !notOwner {
+	if super {
+		return errors.New("postgres: connected as a superuser; use the restricted application role")
+	}
+	if owner {
 		return errors.New("postgres: connected as the table owner; use the restricted application role")
 	}
 	return nil
