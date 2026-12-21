@@ -1,0 +1,69 @@
+name: Set up project environment
+description: >
+  Installs the Go toolchain from go.mod, exports the project-local environment
+  of scripts/env.sh (caches in .cache/, runtime files in .tmp/), restores the
+  caches and, on request, the pinned tools and the embedded PostgreSQL bundle.
+
+inputs:
+  cache-key:
+    description: Job name used to separate the Go build caches.
+    required: true
+  tools:
+    description: Install the pinned tools of scripts/tools.sh into .cache/bin.
+    default: "false"
+  postgres:
+    description: Restore the embedded PostgreSQL bundle cache (.cache/postgres).
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Go
+      uses: actions/setup-go@v7
+      with:
+        # Reads the toolchain directive (go1.27.5). Caching is done below,
+        # because env.sh moves GOMODCACHE and GOCACHE into .cache/.
+        go-version-file: go.mod
+        cache: false
+
+    - name: Export the project-local environment
+      shell: bash
+      run: |
+        source scripts/env.sh
+        for v in ROOT GOPATH GOMODCACHE GOBIN GOCACHE GOLANGCI_LINT_CACHE BUF_CACHE_DIR \
+                 GOTOOLCHAIN GOFLAGS CGO_ENABLED GOTMPDIR; do
+          echo "$v=${!v}" >> "$GITHUB_ENV"
+        done
+        echo "$GOBIN" >> "$GITHUB_PATH"
+        go version
+
+    - name: Cache Go modules and build output
+      uses: actions/cache@v6
+      with:
+        path: |
+          .cache/go/mod
+          .cache/go-build
+          .cache/golangci-lint
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: |
+          go-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key }}-
+
+    - name: Cache pinned tools
+      if: inputs.tools == 'true'
+      id: tools-cache
+      uses: actions/cache@v6
+      with:
+        path: .cache/bin
+        key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/tools.sh', 'go.mod') }}
+
+    - name: Install pinned tools
+      if: inputs.tools == 'true' && steps.tools-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: scripts/tools.sh
+
+    - name: Cache embedded PostgreSQL bundle
+      if: inputs.postgres == 'true'
+      uses: actions/cache@v6
+      with:
+        path: .cache/postgres
+        key: postgres-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum', 'internal/testsupport/pgtest/instance.go') }}

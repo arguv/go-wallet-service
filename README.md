@@ -77,7 +77,13 @@ Server reflection is registered only when `WALLET_ENV=development`.
 ```bash
 scripts/check.sh          # full gate set (gofmt, build, vet, lint, buf, generated code, -race tests, fuzz, deps)
 scripts/check.sh --fast   # without fuzzing
+scripts/check.sh lint vet # only the named gates (ids: mod-verify gofmt build vet lint buf-lint generated test fuzz prod-deps binary)
+scripts/e2e.sh            # end-to-end suite against real processes
 scripts/security.sh       # govulncheck, gosec, gitleaks
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs these same gates by id on every
+push to `main` and every pull request, plus `scripts/e2e.sh`. The tests in CI
+also run the real-Redis GCRA parity tests against a Redis 7 service container.
 
 See `NOTES.md` for interpretations, deviations and known limits.

@@ -1,0 +1,118 @@
+# CI: the gates of scripts/check.sh, run by id so the script stays the single
+# definition of each gate, plus the end-to-end suite of scripts/e2e.sh.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Format, build, vet, lint, generated code
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          cache-key: checks
+          tools: "true"
+
+      # Every gate runs even if an earlier one failed, so one run reports all
+      # problems (like scripts/check.sh does locally).
+      - name: go mod verify
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh mod-verify
+      - name: gofmt
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh gofmt
+      - name: go build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh build
+      - name: go vet
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh vet
+      - name: golangci-lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh lint
+      - name: buf lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh buf-lint
+      - name: Generated code is current (buf, sqlc)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh generated
+      - name: Production binary has no test dependencies
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh prod-deps
+      - name: Build bin/wallet
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: scripts/check.sh binary
+
+  test:
+    name: Tests (race detector, embedded PostgreSQL, Redis 7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # Real Redis for the GCRA parity tests (skipped locally without REDIS_TEST_DSN).
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      REDIS_TEST_DSN: redis://127.0.0.1:6379/15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: test
+          postgres: "true"
+      - name: go test -race
+        run: scripts/check.sh test
+
+  fuzz:
+    name: Fuzz (10s per target)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: fuzz
+      - name: Fuzz
+        run: scripts/check.sh fuzz
+
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: e2e
+          postgres: "true"
+      - name: End-to-end suite
+        run: scripts/e2e.sh
+      - name: Upload server logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-logs
+          path: .tmp/e2e/logs
+          if-no-files-found: ignore
