@@ -134,7 +134,12 @@ The four Low defects found in manual QA and accepted at delivery are fixed:
   `.tmp/devenv.env`).
 - **MQA-4:** an empty `cursor=` is refused with `VALIDATION_FAILED`.
 
-`CheckRestrictedRole` also refuses PostgreSQL superusers now (part of SEC-3).
+**SEC-3** is fixed: besides the table owner, `CheckRestrictedRole` now refuses a
+superuser, a role with `BYPASSRLS`, a member of the owner role, a role that can
+`CREATE` in `public`, and a role holding any privilege that would let it rewrite
+or erase the ledger, read or change the audit trail, or attach triggers
+(`docs/database.md` lists them). Privileges granted through `PUBLIC` or another
+role count.
 
 Two test-robustness findings from the review are fixed too:
 
@@ -164,10 +169,6 @@ From the review and security passes of the original delivery; none blocks use.
   stored outcome.
 - **REV-7:** the contract validator accepts a 421 on an unmatched route without
   checking that the code is `HOST_NOT_ALLOWED` (test support only).
-- **SEC-3 (rest):** a role that is a member of the table owner, or that holds
-  `UPDATE`/`DELETE`/`TRUNCATE` on the ledger tables, still passes the startup
-  role check. `deploy/postgres/bootstrap.sql` removes such memberships, but the
-  service does not check for them.
 - **SEC-4 / SEC-5:** every unauthenticated or early-refused request on a money
   route (including 421 `HOST_NOT_ALLOWED` after DNS rebinding) writes one
   append-only `audit_logs` row before any rate limit, and audit logs have no
