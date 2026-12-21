@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"example.com/wallet/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
 )
 
 // cmdPrune compacts idempotency records older than the retention into

@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/ratelimit"
-	"example.com/wallet/internal/testsupport/apptest"
-	"example.com/wallet/internal/testsupport/contract"
-	"example.com/wallet/internal/transport/rest"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/testsupport/apptest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/contract"
+	"github.com/arguv/go-wallet-service/internal/transport/rest"
 )
 
 // unreachable: documented 500s of operations whose handlers never reach a

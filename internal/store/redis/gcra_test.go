@@ -9,9 +9,9 @@ import (
 
 	goredis "github.com/redis/go-redis/v9"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/store/redis"
-	"example.com/wallet/internal/testsupport/redistest"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/store/redis"
+	"github.com/arguv/go-wallet-service/internal/testsupport/redistest"
 )
 
 const (

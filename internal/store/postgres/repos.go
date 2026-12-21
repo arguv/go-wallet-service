@@ -10,9 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/postgres/sqlcdb"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/postgres/sqlcdb"
 )
 
 // ---- conversions ----

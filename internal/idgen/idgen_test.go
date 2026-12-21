@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/idgen"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/idgen"
 )
 
 func TestUniqueCanonical(t *testing.T) {

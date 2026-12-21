@@ -7,8 +7,8 @@ import (
 	"io"
 	"unicode/utf8"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // JSON decoding policy (architecture §10.4):

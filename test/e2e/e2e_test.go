@@ -23,7 +23,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
 )
 
 // TestE2E is one ordered acceptance run against a single `wallet serve`

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/seed"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/seed"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
 )
 
 func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }

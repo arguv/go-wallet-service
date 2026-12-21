@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 const validTransfer = `{"from_wallet_id":"01J0SEEDA00000000000000840","to_wallet_id":"01J0SEEDB00000000000000840","amount":"10.50","currency":"USD"}`

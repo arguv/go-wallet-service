@@ -23,7 +23,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
 )
 
 func main() {

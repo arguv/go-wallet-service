@@ -11,13 +11,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/store/ratelimit"
-	"example.com/wallet/internal/testsupport/faultproxy"
-	"example.com/wallet/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/testsupport/faultproxy"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
 )
 
 // proxiedStore puts the money unit of work behind the PostgreSQL fault proxy.

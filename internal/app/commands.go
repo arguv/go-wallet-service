@@ -3,8 +3,8 @@ package app
 import (
 	"time"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // Operation names used in idempotency records, rate-limit keys and audit rows.

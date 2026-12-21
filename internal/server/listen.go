@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net"
 
-	"example.com/wallet/internal/config"
+	"github.com/arguv/go-wallet-service/internal/config"
 )
 
 // Listen opens a TCP listener. With requireLoopback (development identity) it

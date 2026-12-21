@@ -8,7 +8,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/redis/go-redis/v9/maintnotifications"
 
-	"example.com/wallet/internal/testsupport/redistest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/redistest"
 )
 
 // clientOptions mirrors the production client settings chosen in

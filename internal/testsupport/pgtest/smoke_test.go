@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"example.com/wallet/internal/testsupport/pgtest"
-	"example.com/wallet/internal/testsupport/workroot"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/workroot"
 )
 
 func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }

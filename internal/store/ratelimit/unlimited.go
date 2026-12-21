@@ -5,7 +5,7 @@ package ratelimit
 import (
 	"context"
 
-	"example.com/wallet/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
 )
 
 // Unlimited always allows.

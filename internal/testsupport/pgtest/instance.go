@@ -23,7 +23,7 @@ import (
 	embeddedpostgres "github.com/fergusstrange/embedded-postgres/v2"
 	"github.com/jackc/pgx/v5"
 
-	"example.com/wallet/internal/testsupport/workroot"
+	"github.com/arguv/go-wallet-service/internal/testsupport/workroot"
 )
 
 // Role and database names (architecture §6.1, AD-10).

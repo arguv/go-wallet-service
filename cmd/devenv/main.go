@@ -11,10 +11,10 @@ import (
 	"log/slog"
 	"os"
 
-	"example.com/wallet/internal/logx"
-	"example.com/wallet/internal/seed"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/testsupport/devenv"
+	"github.com/arguv/go-wallet-service/internal/logx"
+	"github.com/arguv/go-wallet-service/internal/seed"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/testsupport/devenv"
 )
 
 func main() {

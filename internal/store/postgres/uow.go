@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/store/postgres/sqlcdb"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/store/postgres/sqlcdb"
 )
 
 // Retry policy constants (architecture §8.4).

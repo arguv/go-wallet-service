@@ -12,7 +12,7 @@ import (
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
 
-	"example.com/wallet/migrations"
+	"github.com/arguv/go-wallet-service/migrations"
 )
 
 // AppRoleName is the restricted runtime role; migrations must not run as it.

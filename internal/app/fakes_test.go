@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // mem is an in-memory implementation of every port, for unit tests (no DB).

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/logx"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/logx"
 )
 
 // reqState is the mutable per-request state shared by the global middleware

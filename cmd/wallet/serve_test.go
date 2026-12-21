@@ -19,10 +19,10 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
-	"example.com/wallet/internal/server"
-	"example.com/wallet/internal/testsupport/pgtest"
-	"example.com/wallet/internal/testsupport/redistest"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
+	"github.com/arguv/go-wallet-service/internal/server"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/redistest"
 )
 
 // syncBuf is a goroutine-safe log sink.

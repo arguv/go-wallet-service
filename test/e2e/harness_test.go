@@ -40,8 +40,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
-	"example.com/wallet/internal/testsupport/workroot"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
+	"github.com/arguv/go-wallet-service/internal/testsupport/workroot"
 )
 
 // Fixed seed ids (internal/seed).

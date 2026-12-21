@@ -15,14 +15,14 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/idgen"
-	"example.com/wallet/internal/server"
-	"example.com/wallet/internal/testsupport/apptest"
-	"example.com/wallet/internal/testsupport/pgtest"
-	grpct "example.com/wallet/internal/transport/grpc"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/idgen"
+	"github.com/arguv/go-wallet-service/internal/server"
+	"github.com/arguv/go-wallet-service/internal/testsupport/apptest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
+	grpct "github.com/arguv/go-wallet-service/internal/transport/grpc"
 )
 
 func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }

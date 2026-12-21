@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // Read limits (architecture §8.7).

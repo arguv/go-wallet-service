@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/wallet/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
 )
 
 func openAppPool(ctx context.Context, e env, name string) (*pgxpool.Pool, int) {

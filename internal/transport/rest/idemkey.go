@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"unicode/utf8"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // headerValue returns the single value of a header. Values that are not

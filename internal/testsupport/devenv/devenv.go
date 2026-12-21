@@ -19,8 +19,8 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 
-	"example.com/wallet/internal/testsupport/pgtest"
-	"example.com/wallet/internal/testsupport/workroot"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/workroot"
 )
 
 // DevDB is the development database name (not *_test: never used by tests).

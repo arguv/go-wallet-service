@@ -12,8 +12,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"example.com/wallet/internal/config"
-	"example.com/wallet/internal/logx"
+	"github.com/arguv/go-wallet-service/internal/config"
+	"github.com/arguv/go-wallet-service/internal/logx"
 )
 
 const usage = "usage: wallet <serve|migrate|reconcile|prune|seed> [flags]"
