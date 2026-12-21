@@ -99,13 +99,27 @@ func walletBalance(t *testing.T, f *apptest.Fixture, id domain.WalletID) int64 {
 // identical body) or 409 IDEMPOTENCY_KEY_IN_PROGRESS (at least one, because the
 // winner is held inside its transaction); one transaction.
 func TestSameKeyConcurrentOverREST(t *testing.T) {
-	// the money transaction is held open briefly so that concurrent requests
-	// really overlap with the winner (processing record ⇒ 409)
-	f := apptest.New(t, apptest.Options{Limiter: ratelimit.Unlimited{}, Hooks: hookFunc(func(_ context.Context, st app.Step) error {
-		if st == app.StepAfterEntries {
-			time.Sleep(300 * time.Millisecond)
+	// The winner is held inside its money transaction until another request
+	// has seen it in progress (a 409), so the overlap does not depend on how
+	// fast the host starts the other requests (REV-3). The 10 s cap only
+	// protects against a hang; it stays below the 20 s idle-in-transaction
+	// timeout.
+	release := make(chan struct{})
+	var releaseOnce sync.Once
+	releaseWinner := func() { releaseOnce.Do(func() { close(release) }) }
+	defer releaseWinner()
+	f := apptest.New(t, apptest.Options{Limiter: ratelimit.Unlimited{}, Hooks: hookFunc(func(ctx context.Context, st app.Step) error {
+		if st != app.StepAfterEntries {
+			return nil
 		}
-		return nil
+		select {
+		case <-release:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(10 * time.Second):
+			return errors.New("test: winner never released (no request saw it in progress)")
+		}
 	})})
 	a := setupWallet(t, f, "alice", domain.USD, 10_000)
 	b := setupWallet(t, f, "bob", domain.USD, 0)
@@ -120,11 +134,13 @@ func TestSameKeyConcurrentOverREST(t *testing.T) {
 			out <- send(context.Background(), f, "POST", "/transfers", body, map[string]string{"X-User-Id": "alice", "Idempotency-Key": "same"})
 		}()
 	}
-	wg.Wait()
-	close(out)
 	fresh, replays, inProgress := 0, 0, 0
 	var firstBody string
-	for r := range out {
+	for range n {
+		r := <-out
+		if r.status == 409 {
+			releaseWinner() // the overlap is proven; let the winner commit
+		}
 		if r.err != nil {
 			t.Fatal(r.err)
 		}
@@ -149,6 +165,7 @@ func TestSameKeyConcurrentOverREST(t *testing.T) {
 			t.Fatalf("201 bodies differ:\n%s\n%s", firstBody, r.body)
 		}
 	}
+	wg.Wait()
 	t.Logf("fresh %d, replays %d, in progress %d", fresh, replays, inProgress)
 	if fresh != 1 || inProgress == 0 || fresh+replays+inProgress != n {
 		t.Fatalf("fresh %d replays %d in-progress %d", fresh, replays, inProgress)

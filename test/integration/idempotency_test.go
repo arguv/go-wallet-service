@@ -189,7 +189,7 @@ func TestReplayAfterCompaction(t *testing.T) {
 	if _, err := s.svc.Transfer(ctx, alice, rej); code(err) != domain.CodeInsufficientFunds {
 		t.Fatal(err)
 	}
-	time.Sleep(20 * time.Millisecond)
+	time.Sleep(20 * time.Millisecond) // make every record older than the 10 ms prune threshold
 	n, err := postgres.Prune(ctx, s.db.App, postgres.PruneOptions{OlderThan: 10 * time.Millisecond})
 	if err != nil || n < 3 { // fund deposit + c1 + c2
 		t.Fatalf("prune: %d %v", n, err)

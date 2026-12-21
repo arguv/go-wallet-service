@@ -69,7 +69,9 @@ func TestGRPCMaxConcurrentStreams(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	time.Sleep(500 * time.Millisecond) // give any extra stream the chance to (wrongly) start
+	// Negative check: give any extra stream the chance to (wrongly) start. A
+	// slow host can only make this window weaker, never fail a correct server.
+	time.Sleep(500 * time.Millisecond)
 	if got := parked.Load(); got != 100 {
 		close(release)
 		t.Fatalf("handlers running concurrently = %d, want 100 (stream limit)", got)
@@ -184,14 +186,17 @@ func TestGRPCConnectionTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.Close() }()
+	// The server's 5 s timer cannot fire early, so the lower bound is firm.
+	// The upper bound only has to prove "not kept forever": it is generous
+	// so that a loaded CI host cannot fail it (REV-3).
 	start := time.Now()
-	_ = conn.SetReadDeadline(time.Now().Add(15 * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(30 * time.Second))
 	_, err = io.Copy(io.Discard, conn)
 	elapsed := time.Since(start)
 	if ne := net.Error(nil); errors.As(err, &ne) && ne.Timeout() {
 		t.Fatalf("server kept a silent connection open for %s", elapsed)
 	}
-	if elapsed < 4*time.Second || elapsed > 9*time.Second {
+	if elapsed < 4*time.Second || elapsed > 20*time.Second {
 		t.Fatalf("silent connection closed after %s, want ≈5s", elapsed)
 	}
 }

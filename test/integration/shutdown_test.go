@@ -299,7 +299,9 @@ func TestShutdownDrainsInFlightCommands(t *testing.T) {
 	}
 	ls.ev.add("probe_grpc_not_serving")
 	ls.ev.waitFor(t, server.EventDrainStart)
-	// the servers are draining and waiting for the two parked commands
+	// the servers are draining and waiting for the two parked commands.
+	// Negative check: a slow host only shortens what this window proves; it
+	// cannot fail a correct lifecycle.
 	time.Sleep(200 * time.Millisecond)
 	if ls.ev.idx(server.EventDrained) >= 0 {
 		t.Fatal("drained while commands were still in flight")

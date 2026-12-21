@@ -196,7 +196,15 @@ func TestContractStatusMatrix(t *testing.T) {
 	if _, err := su.Exec(ctx, "ALTER DATABASE "+h.DB.Name+" CONNECTION LIMIT -1"); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(10 * time.Millisecond)
+	// wait until the app pool can reach the database again (REV-3: a
+	// condition, not a fixed pause)
+	deadline := time.Now().Add(10 * time.Second)
+	for send(ctx, h, "GET", "/health/ready", "", nil).status != 200 {
+		if time.Now().After(deadline) {
+			t.Fatal("database not reachable again after lifting the connection limit")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 
 	// --- coverage: documented ⊆ seen ∪ unreachable ---
 	ops, documented := v.Operations(), 0
