@@ -60,6 +60,9 @@ func TestSubcommands(t *testing.T) {
 		if code, _, errOut := runCmd(t, map[string]string{"WALLET_DATABASE_URL": db.OwnerDSN}, sub); code == 0 || !strings.Contains(errOut, "table owner") {
 			t.Fatalf("%s as owner: %d %s", sub, code, errOut)
 		}
+		if code, _, errOut := runCmd(t, map[string]string{"WALLET_DATABASE_URL": db.SuperDSN}, sub); code == 0 || !strings.Contains(errOut, "superuser") {
+			t.Fatalf("%s as superuser: %d %s", sub, code, errOut)
+		}
 	}
 	// reconcile mismatch ⇒ exit 1
 	db.SkipReconcile = true

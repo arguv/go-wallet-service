@@ -1,4 +1,4 @@
-# Wallet Service v2 (Go)
+# Wallet Service (Go)
 
 A double-entry wallet ledger with a REST API (`/api/v1`) and a gRPC API
 (`wallet.ledger.v1.Ledger`), PostgreSQL 16 for money and idempotency state,
@@ -62,7 +62,8 @@ Server reflection is registered only when `WALLET_ENV=development`.
 
 - `wallet migrate [-status]` runs as the owner role (`WALLET_MIGRATE_DATABASE_URL`).
 - `wallet serve`, `reconcile`, `prune` and `seed` run as the restricted
-  application role (`WALLET_DATABASE_URL`) and refuse the table owner.
+  application role (`WALLET_DATABASE_URL`) and refuse the table owner and any
+  PostgreSQL superuser.
 - `wallet prune` compacts idempotency records older than the retention
   (default 168h) into permanent tombstones. It never deletes. Run it from an
   external scheduler (cron or a systemd timer) every hour.

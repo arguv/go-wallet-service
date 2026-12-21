@@ -98,8 +98,17 @@ func TestAppRolePrivileges(t *testing.T) {
 	if err := postgres.CheckRestrictedRole(ctxT(t), e.db.App); err != nil {
 		t.Fatalf("app role must pass the restricted-role check: %v", err)
 	}
-	if err := postgres.CheckRestrictedRole(ctxT(t), e.db.Owner); err == nil {
-		t.Fatal("owner role must fail the restricted-role check")
+	if err := postgres.CheckRestrictedRole(ctxT(t), e.db.Owner); err == nil || !strings.Contains(err.Error(), "table owner") {
+		t.Fatalf("owner role must fail the restricted-role check: %v", err)
+	}
+	// A superuser does not own the tables but bypasses every grant.
+	super, err := postgres.NewPool(ctxT(t), e.db.SuperDSN, postgres.PoolOptions{MaxConns: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer super.Close()
+	if err := postgres.CheckRestrictedRole(ctxT(t), super); err == nil || !strings.Contains(err.Error(), "superuser") {
+		t.Fatalf("superuser must fail the restricted-role check: %v", err)
 	}
 	denied := []string{
 		"UPDATE transactions SET reference = 'x'",
