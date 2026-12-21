@@ -177,6 +177,10 @@ func (h *Handler) history(w http.ResponseWriter, r *http.Request, st *reqState) 
 		h.writeErr(w, r, st, invalidField("cursor", "must be given once"))
 		return
 	}
+	if vals, ok := q["cursor"]; ok && vals[0] == "" { // openapi: minLength 1 (MQA-4)
+		h.writeErr(w, r, st, invalidField("cursor", "must not be empty"))
+		return
+	}
 	p, err := h.cfg.Service.History(r.Context(), st.call(), r.PathValue("id"), q.Get("cursor"), limit)
 	if err != nil {
 		h.writeErr(w, r, st, err)

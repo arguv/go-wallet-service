@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Project-local Go environment. Source from any shell or script:
 #   source scripts/env.sh
-# Nothing is installed or cached outside work/.
+# Nothing is installed or cached outside the repository (.cache/, .tmp/).
 if [ -n "${BASH_SOURCE[0]:-}" ]; then
   _wallet_env_src="${BASH_SOURCE[0]}"
 else

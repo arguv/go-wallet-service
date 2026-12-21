@@ -117,7 +117,8 @@ func TestContractStatusMatrix(t *testing.T) {
 	expect(t, send(ctx, f, "POST", "/transfers", tr(a, b, "2.00"), k("alice", "d-1")), 422)
 	expect(t, send(ctx, f, "GET", "/transfers/"+txID, "", u("alice")), 200)
 	expect(t, send(ctx, f, "GET", "/transfers/"+txID, "", nil), 401)
-	expect(t, send(ctx, f, "GET", "/transfers/"+txID, "", u("bob")), 404)
+	expect(t, send(ctx, f, "GET", "/transfers/"+txID, "", u("bob")), 200)   // recipient
+	expect(t, send(ctx, f, "GET", "/transfers/"+txID, "", u("carol")), 404) // not a party
 	// 422 IDEMPOTENCY_KEY_REUSED on transfer
 	expect(t, send(ctx, f, "POST", "/transfers", tr(a, b, "3.00"), k("alice", "t-1")), 422)
 	// 429: a fresh user exhausts the burst of 5 deposits, then 5 transfers

@@ -268,6 +268,12 @@ func TestLimiterDownFailsClosed(t *testing.T) {
 	if got := f.auditOutcomes(); !slices.Equal(got, []string{"refused:RATE_LIMITER_UNAVAILABLE"}) {
 		t.Fatal(got)
 	}
+	// MQA-2: the failure is also a structured log entry, not only an audit row.
+	logs := f.logs.String()
+	if !strings.Contains(logs, `"level":"WARN"`) || !strings.Contains(logs, "rate limiter unavailable") ||
+		!strings.Contains(logs, `"operation":"deposit"`) {
+		t.Fatalf("no structured limiter-failure log: %s", logs)
+	}
 }
 
 func TestInProgressAndLocked(t *testing.T) {
@@ -434,8 +440,11 @@ func TestAuthorization(t *testing.T) {
 	if _, err := f.svc.GetTransfer(ctx, user(t, "alice"), txID); err != nil {
 		t.Fatal("sender must see the transfer:", err)
 	}
-	if _, err := f.svc.GetTransfer(ctx, user(t, "bob"), txID); code(err) != domain.CodeTransactionNotFound {
-		t.Fatal("recipient must not see it via GetTransfer:", err)
+	if _, err := f.svc.GetTransfer(ctx, user(t, "bob"), txID); err != nil {
+		t.Fatal("recipient must see the transfer:", err)
+	}
+	if _, err := f.svc.GetTransfer(ctx, user(t, "carol"), txID); code(err) != domain.CodeTransactionNotFound {
+		t.Fatal("a third user must not see it:", err)
 	}
 	dep, err := f.svc.Deposit(ctx, user(t, "alice"), app.DepositCommand{IdempotencyKey: "d", WalletID: a, Amount: usd(1)})
 	if err != nil {

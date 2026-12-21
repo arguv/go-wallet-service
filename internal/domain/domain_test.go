@@ -54,7 +54,10 @@ func TestParseAmount(t *testing.T) {
 		{"1000000.01", domain.USD, 0, domain.ErrAmountLimitExceeded},
 		{"1000001", domain.JPY, 0, domain.ErrAmountLimitExceeded},
 		{"9999999999", domain.USD, 0, domain.ErrAmountLimitExceeded},
-		{"99999999999999999", domain.USD, 0, domain.ErrInvalidAmount},
+		{"99999999999999999", domain.USD, 0, domain.ErrAmountLimitExceeded}, // overflows int64 minor units (MQA-1)
+		{"9223372036854775808", domain.JPY, 0, domain.ErrAmountLimitExceeded},
+		{"99999999999999999999x", domain.USD, 0, domain.ErrInvalidAmount}, // malformed wins over overflow
+		{"99999999999999999999.999", domain.USD, 0, domain.ErrInvalidAmount},
 		{"10.505", domain.USD, 0, domain.ErrInvalidAmount},
 		{"10.500", domain.USD, 0, domain.ErrInvalidAmount},
 		{"10.5", domain.JPY, 0, domain.ErrInvalidAmount},
@@ -77,7 +80,7 @@ func TestParseAmount(t *testing.T) {
 		{"١", domain.USD, 0, domain.ErrInvalidAmount},
 		{"1\x00", domain.USD, 0, domain.ErrInvalidAmount},
 		{"123456789012345678901234567890123", domain.USD, 0, domain.ErrInvalidAmount},
-		{"99999999999999999999", domain.USD, 0, domain.ErrInvalidAmount},
+		{"99999999999999999999", domain.USD, 0, domain.ErrAmountLimitExceeded},
 		{"1", domain.Currency("GBP"), 0, domain.ErrUnsupportedCurrency},
 	}
 	for _, tc := range cases {

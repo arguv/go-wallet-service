@@ -150,20 +150,21 @@ func jsonContentType(hd http.Header) bool {
 
 // readBody enforces the 64 KiB cap before the handler: a declared
 // Content-Length above the cap is refused at once; otherwise the body is read
-// through http.MaxBytesReader. ok=false ⇒ 413.
-func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+// through http.MaxBytesReader. It returns "" when the whole body was read,
+// PAYLOAD_TOO_LARGE over the cap, and REQUEST_CANCELLED when the read broke
+// (client went away, read timeout): a truncated body is not the client's
+// malformed JSON, so it is never handed to the decoder.
+func readBody(w http.ResponseWriter, r *http.Request) ([]byte, domain.ErrorCode) {
 	if r.ContentLength > MaxBodyBytes {
-		return nil, false
+		return nil, domain.CodePayloadTooLarge
 	}
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
 	if err != nil {
 		var mbe *http.MaxBytesError
 		if errors.As(err, &mbe) {
-			return nil, false
+			return nil, domain.CodePayloadTooLarge
 		}
-		// a broken read (client went away) yields a truncated body, which the
-		// strict decoder rejects
-		return b, true
+		return nil, domain.CodeRequestCancelled
 	}
-	return b, true
+	return b, ""
 }

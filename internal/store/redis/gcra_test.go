@@ -17,13 +17,13 @@ import (
 const (
 	perMinute = 60
 	burst     = 5
-	interval  = int64(1000) // ms
+	interval  = int64(1_000_000) // µs (60/min)
 )
 
 // R-RL-2 / AD-6 (unit, no Redis): 60/min, burst 5 ⇒ 5 back-to-back from idle,
 // then one per second; retry-after is the wait until the next slot.
 func TestModelArithmetic(t *testing.T) {
-	tat, now := int64(0), int64(1_000_000)
+	tat, now := int64(0), int64(1_000_000_000)
 	for i := range 5 {
 		ok, nt, ra, rem := redis.Decide(tat, now, interval, burst)
 		if !ok || ra != 0 || rem != int64(4-i) {
@@ -32,19 +32,19 @@ func TestModelArithmetic(t *testing.T) {
 		tat = nt
 	}
 	ok, nt, ra, rem := redis.Decide(tat, now, interval, burst)
-	if ok || ra != 1000 || rem != 0 || nt != tat {
+	if ok || ra != 1_000_000 || rem != 0 || nt != tat {
 		t.Fatalf("6th: ok=%v ra=%d rem=%d tat=%d/%d", ok, ra, rem, nt, tat)
 	}
-	ok, _, ra, _ = redis.Decide(tat, now+999, interval, burst)
+	ok, _, ra, _ = redis.Decide(tat, now+999_999, interval, burst)
 	if ok || ra != 1 {
-		t.Fatalf("at +999ms: ok=%v ra=%d", ok, ra)
+		t.Fatalf("at +999.999ms: ok=%v ra=%d", ok, ra)
 	}
-	ok, tat, _, rem = redis.Decide(tat, now+1000, interval, burst)
+	ok, tat, _, rem = redis.Decide(tat, now+1_000_000, interval, burst)
 	if !ok || rem != 0 {
 		t.Fatalf("refill after 1s: ok=%v rem=%d", ok, rem)
 	}
 	// long idle ⇒ full burst again
-	ok, _, _, rem = redis.Decide(tat, now+60_000, interval, burst)
+	ok, _, _, rem = redis.Decide(tat, now+60_000_000, interval, burst)
 	if !ok || rem != 4 {
 		t.Fatalf("after idle: ok=%v rem=%d", ok, rem)
 	}
@@ -53,7 +53,7 @@ func TestModelArithmetic(t *testing.T) {
 	if !ok {
 		t.Fatal("burst 1 first")
 	}
-	if ok, _, ra, _ = redis.Decide(nt, now, interval, 1); ok || ra != 1000 {
+	if ok, _, ra, _ = redis.Decide(nt, now, interval, 1); ok || ra != 1_000_000 {
 		t.Fatalf("burst 1 second: ok=%v ra=%d", ok, ra)
 	}
 }
@@ -73,7 +73,7 @@ func TestNewLimiterValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if k := l.Key(ports.RateLimitKey{Scope: "user:alice", Operation: "transfer"}); k != "wallet:rl:v1:transfer:user:alice" {
+	if k := l.Key(ports.RateLimitKey{Scope: "user:alice", Operation: "transfer"}); k != "wallet:rl:v2:transfer:user:alice" {
 		t.Fatalf("key %s", k)
 	}
 	if _, err := redis.NewClient("http://nope", time.Second); err == nil {
@@ -107,13 +107,13 @@ func TestLuaMatchesModelOnMiniredis(t *testing.T) {
 	steps := []time.Duration{0, 0, 0, 0, 0, 0, 0, 300 * time.Millisecond, 700 * time.Millisecond, 0, 2500 * time.Millisecond, 0, 0, 0, time.Minute, 0}
 	for i, adv := range steps {
 		r.Advance(adv)
-		now := r.Now().UnixMilli()
+		now := r.Now().UnixMicro()
 		wantOK, wantTat, wantRA, wantRem := redis.Decide(tat, now, interval, burst)
 		dec, err := l.Allow(ctx, key)
 		if err != nil {
 			t.Fatalf("step %d: %v", i, err)
 		}
-		if dec.Allowed != wantOK || dec.RetryAfter != time.Duration(wantRA)*time.Millisecond || int64(dec.Remaining) != wantRem {
+		if dec.Allowed != wantOK || dec.RetryAfter != time.Duration(wantRA)*time.Microsecond || int64(dec.Remaining) != wantRem {
 			t.Fatalf("step %d (+%v): lua %+v, model ok=%v ra=%d rem=%d", i, adv, dec, wantOK, wantRA, wantRem)
 		}
 		if wantOK {
@@ -126,7 +126,7 @@ func TestLuaMatchesModelOnMiniredis(t *testing.T) {
 				t.Fatalf("step %d: stored TAT %s, model %d", i, stored, tat)
 			}
 			ttl := r.M.TTL(l.Key(key))
-			if want := time.Duration(tat-now+1000) * time.Millisecond; ttl != want {
+			if want := time.Duration(redis.TTLMillis(tat, now)) * time.Millisecond; ttl != want {
 				t.Fatalf("step %d: TTL %v, want %v", i, ttl, want)
 			}
 		}
@@ -136,6 +136,30 @@ func TestLuaMatchesModelOnMiniredis(t *testing.T) {
 		if dec, err := l.Allow(ctx, k); err != nil || !dec.Allowed || dec.Remaining != burst-1 {
 			t.Fatalf("%+v: %+v %v", k, dec, err)
 		}
+	}
+}
+
+// High rates are not rounded to whole milliseconds: 45000/min is one call
+// every 1333 µs, not every 1 ms (which would allow 60000/min).
+func TestHighRatePrecision(t *testing.T) {
+	r := redistest.Start(t)
+	c := client(t, r.URL())
+	l, err := redis.NewLimiter(c, 45000, 1, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	key := ports.RateLimitKey{Scope: "service:billing", Operation: "transfer"}
+	if dec, err := l.Allow(ctx, key); err != nil || !dec.Allowed {
+		t.Fatalf("first: %+v %v", dec, err)
+	}
+	dec, err := l.Allow(ctx, key)
+	if err != nil || dec.Allowed || dec.RetryAfter != 1333*time.Microsecond {
+		t.Fatalf("second at the same instant: %+v %v, want refused with 1333µs", dec, err)
+	}
+	r.Advance(1333 * time.Microsecond)
+	if dec, err := l.Allow(ctx, key); err != nil || !dec.Allowed {
+		t.Fatalf("after 1333µs: %+v %v", dec, err)
 	}
 }
 

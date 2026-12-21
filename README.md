@@ -48,6 +48,27 @@ Bob (USD and AMD wallets) and runs `serve` with `WALLET_DATABASE_URL`,
 `127.0.0.1:8080`, gRPC on `127.0.0.1:9090`. Every variable is documented in
 `.env.example`.
 
+To run the other subcommands against the dev database, keep the environment
+up in one terminal and load its settings in a second one:
+
+```bash
+# terminal 1: PostgreSQL + miniredis, migrated; runs until Ctrl-C
+source scripts/env.sh
+go run ./cmd/devenv up            # add -seed for Alice and Bob, -persist to keep data
+
+# terminal 2: from the repository root
+source scripts/env.sh
+source .tmp/devenv.env            # exports WALLET_DATABASE_URL, WALLET_MIGRATE_DATABASE_URL, WALLET_REDIS_URL
+go build -o bin/wallet ./cmd/wallet
+./bin/wallet migrate -status
+./bin/wallet seed
+./bin/wallet reconcile
+./bin/wallet prune -dry-run
+./bin/wallet serve
+```
+
+`.tmp/devenv.env` exists only while `devenv up` runs; it is removed on exit.
+
 ```bash
 curl -s localhost:8080/api/v1/dashboard -H 'X-User-Id: alice'
 curl -s -X POST localhost:8080/api/v1/transfers -H 'X-User-Id: alice' \
@@ -103,3 +124,7 @@ push to `main` and every pull request, plus `scripts/e2e.sh`. The tests in CI
 also run the real-Redis GCRA parity tests against a Redis 7 service container.
 
 See `NOTES.md` for interpretations, deviations and known limits.
+
+## License
+
+[MIT](LICENSE) © arguv

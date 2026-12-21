@@ -268,7 +268,7 @@ paths:
   /transfers/{id}:
     get:
       operationId: getTransfer
-      summary: A transfer the caller sent (anything else is 404)
+      summary: A transfer the caller sent or received (deposits and others' transfers are 404)
       parameters:
         - name: id
           in: path

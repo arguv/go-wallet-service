@@ -48,6 +48,7 @@ func cmdServe(ctx context.Context, e env, _ []string) int {
 		_, _ = fmt.Fprintln(e.stderr, "wallet serve:", err)
 		return exitUsageCfg
 	}
+	redis.SetLogger(e.log) // go-redis lines into the JSON log (MQA-2)
 	rdb, err := redis.NewClient(cfg.RedisURL, cfg.RedisTimeout)
 	if err != nil {
 		_, _ = fmt.Fprintln(e.stderr, "wallet serve:", err)

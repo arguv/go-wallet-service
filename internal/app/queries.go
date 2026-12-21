@@ -98,7 +98,8 @@ func (s *Service) History(ctx context.Context, call Call, walletID, cursor strin
 	return page, nil
 }
 
-// GetTransfer returns a transfer the user sent (REST). Anything else ⇒ not found.
+// GetTransfer returns a transfer the user sent or received (REST). Deposits
+// and anything the user is not a party to ⇒ not found.
 func (s *Service) GetTransfer(ctx context.Context, call Call, txID string) (TransactionView, error) {
 	t, err := s.loadTransaction(ctx, call, txID)
 	if err != nil {
@@ -139,15 +140,30 @@ func (s *Service) loadTransaction(ctx context.Context, call Call, raw string) (d
 		return domain.Transaction{}, readErr(err, domain.CodeTransactionNotFound)
 	}
 	if call.Actor.IsUser() {
-		from, err := s.q.GetWallet(ctx, t.FromWalletID)
+		party, err := s.isParty(ctx, call.Actor.ID(), t)
 		if err != nil {
-			return domain.Transaction{}, readErr(err, domain.CodeTransactionNotFound)
+			return domain.Transaction{}, err
 		}
-		if from.IsSystem || from.OwnerID != call.Actor.ID() {
+		if !party {
 			return domain.Transaction{}, codeErr(domain.CodeTransactionNotFound)
 		}
 	}
 	return t, nil
+}
+
+// isParty reports whether user owns the sending or the receiving customer
+// wallet of t. System wallets belong to nobody.
+func (s *Service) isParty(ctx context.Context, user string, t domain.Transaction) (bool, error) {
+	for _, id := range []domain.WalletID{t.FromWalletID, t.ToWalletID} {
+		w, err := s.q.GetWallet(ctx, id)
+		if err != nil {
+			return false, readErr(err, domain.CodeTransactionNotFound)
+		}
+		if !w.IsSystem && w.OwnerID == user {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // Dashboard returns the user's wallets and the most recent movements across

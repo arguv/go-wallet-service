@@ -1,9 +1,11 @@
 package app_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"sync"
@@ -353,10 +355,24 @@ func (h hookFunc) Step(ctx context.Context, s app.Step) error { return h(ctx, s)
 // ---- fixture ----
 
 type fixture struct {
-	m   *mem
-	lim *fakeLimiter
-	svc *app.Service
+	m    *mem
+	lim  *fakeLimiter
+	svc  *app.Service
+	logs *syncBuffer // JSON log of the service
 }
+
+// syncBuffer is a goroutine-safe log sink.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+func (s *syncBuffer) String() string { s.mu.Lock(); defer s.mu.Unlock(); return s.b.String() }
 
 func newFixture(t interface{ Fatal(...any) }, hooks app.Hooks) *fixture {
 	m := newMem()
@@ -365,12 +381,13 @@ func newFixture(t interface{ Fatal(...any) }, hooks app.Hooks) *fixture {
 			Status: domain.WalletActive, IsSystem: true}
 	}
 	lim := &fakeLimiter{m: m}
+	logs := &syncBuffer{}
 	svc, err := app.NewService(app.Deps{UoW: m, Idempotency: memIdem{m}, Audit: memAuditLog{m}, Limiter: lim, Queries: m,
-		Clock: m.clock, IDs: m}, app.Options{Hooks: hooks})
+		Clock: m.clock, IDs: m, Log: slog.New(slog.NewJSONHandler(logs, nil))}, app.Options{Hooks: hooks})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &fixture{m: m, lim: lim, svc: svc}
+	return &fixture{m: m, lim: lim, svc: svc, logs: logs}
 }
 
 func (f *fixture) addWallet(owner string, c domain.Currency, bal int64) domain.WalletID {

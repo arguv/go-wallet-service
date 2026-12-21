@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install pinned developer tools into work/.cache/bin (never globally).
-# Versions are pinned by architecture §2; record changes in description/04_environment.md.
+# Install pinned developer tools into .cache/bin (never globally).
+# Versions are pinned here; CI caches .cache/bin keyed on this file.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$ROOT"

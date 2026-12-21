@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"sort"
 	"strconv"
@@ -192,7 +193,14 @@ func TestWalletsDepositsTransfersAndReads(t *testing.T) {
 	if r.Status != 200 || got.ID != tr.ID || got.Amount != "40.25" {
 		t.Fatalf("get transfer: %d %+v", r.Status, got)
 	}
-	wantProblem(t, f.Do(t, "GET", "/transfers/"+tr.ID, nil, user("bob")), 404, domain.CodeTransactionNotFound)    // receiver only
+	var seen rest.TransferJSON
+	r = f.Do(t, "GET", "/transfers/"+tr.ID, nil, user("bob")) // the recipient sees it too
+	r.JSON(t, &seen)
+	if r.Status != 200 || seen.ID != got.ID || seen.FromWalletID != got.FromWalletID || seen.ToWalletID != got.ToWalletID ||
+		seen.Amount != got.Amount || seen.CreatedAt != got.CreatedAt {
+		t.Fatalf("get transfer as recipient: %d %+v", r.Status, seen)
+	}
+	wantProblem(t, f.Do(t, "GET", "/transfers/"+tr.ID, nil, user("carol")), 404, domain.CodeTransactionNotFound)  // not a party
 	wantProblem(t, f.Do(t, "GET", "/transfers/"+dep.ID, nil, user("alice")), 404, domain.CodeTransactionNotFound) // a deposit
 	wantProblem(t, f.Do(t, "GET", "/transfers/zzz", nil, user("alice")), 404, domain.CodeTransactionNotFound)
 }
@@ -226,7 +234,7 @@ func TestHistoryPaginationAndDashboard(t *testing.T) {
 		p2.Transactions[0].CounterpartyWalletID != nil || p2.Transactions[0].Direction != "credit" {
 		t.Fatalf("page 2: %d %s", r.Status, r.Body)
 	}
-	for _, q := range []string{"limit=0", "limit=101", "limit=abc", "limit=1&limit=2", "cursor=bogus", "cursor=a&cursor=b"} {
+	for _, q := range []string{"limit=0", "limit=101", "limit=abc", "limit=1&limit=2", "cursor=bogus", "cursor=a&cursor=b", "cursor=", "limit=3&cursor="} {
 		wantProblem(t, f.Do(t, "GET", "/wallets/"+a.ID+"/transactions?"+q, nil, user("alice")), 422, domain.CodeValidationFailed)
 	}
 	wantProblem(t, f.Do(t, "GET", "/wallets/"+a.ID+"/transactions", nil, user("bob")), 404, domain.CodeWalletNotFound)
@@ -578,5 +586,39 @@ func TestContractValidatorRejectsViolations(t *testing.T) {
 	bad := `{"id":"01J0SEEDA00000000000000840","currency":"USD","balance":"10.5","status":"active","created_at":"2026-01-01T00:00:00Z"}`
 	if err := v.Check(context.Background(), wreq, nil, 200, okHdr, []byte(bad)); err == nil {
 		t.Fatal("balance with wrong scale accepted")
+	}
+}
+
+// brokenBody returns some bytes, then fails like a connection that dropped.
+type brokenBody struct{ sent bool }
+
+func (b *brokenBody) Read(p []byte) (int, error) {
+	if !b.sent {
+		b.sent = true
+		return copy(p, `{"from_wallet_id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","to_wa`), nil
+	}
+	return 0, io.ErrUnexpectedEOF
+}
+
+// A body read that breaks is REQUEST_CANCELLED (audited as failed), not the
+// client's MALFORMED_JSON: the truncated bytes never reach the decoder.
+func TestBrokenBodyReadIsCancelled(t *testing.T) {
+	var raw http.Handler
+	f := newFixture(t, apptest.Options{Wrap: func(h http.Handler) http.Handler { raw = h; return h }})
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "http://127.0.0.1"+rest.Prefix+"/transfers", &brokenBody{})
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-User-Id", "alice")
+	req.Header.Set("Idempotency-Key", "broken-1")
+	req.Header.Set("X-Request-Id", "broken-body-req")
+	rec := httptest.NewRecorder()
+	raw.ServeHTTP(rec, req)
+	if rec.Code != rest.StatusClientClosedRequest || !strings.Contains(rec.Body.String(), string(domain.CodeRequestCancelled)) {
+		t.Fatalf("broken body: %d %s", rec.Code, rec.Body)
+	}
+	if n := auditCount(t, f, "broken-body-req", "transfer", "failed", domain.CodeRequestCancelled); n != 1 {
+		t.Fatalf("audit rows = %d, want 1 failed/REQUEST_CANCELLED", n)
+	}
+	if n := f.Count(t, "SELECT count(*) FROM audit_logs WHERE request_id = 'broken-body-req' AND error_code = 'MALFORMED_JSON'"); n != 0 {
+		t.Fatal("broken read reported as MALFORMED_JSON")
 	}
 }
