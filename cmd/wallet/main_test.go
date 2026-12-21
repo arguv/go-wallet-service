@@ -73,6 +73,18 @@ func TestSubcommands(t *testing.T) {
 	if code, out, _ := runCmd(t, env, "reconcile"); code != 1 || !strings.Contains(out, "MISMATCH wallet_balance_mismatch 01J0SEEDB00000000000000840") {
 		t.Fatalf("reconcile mismatch: %d %s", code, out)
 	}
+	// reconcile prints the system balances in a stable (sorted) order
+	_, out1, _ := runCmd(t, env, "reconcile")
+	if i, j := strings.Index(out1, "system AMD"), strings.Index(out1, "system USD"); i < 0 || j < 0 || i > j {
+		t.Fatalf("system balances not sorted: %s", out1)
+	}
+	// a runtime database failure in prune is exit 1, not the usage/config code 2
+	if _, err := su.Exec(context.Background(), "REVOKE SELECT ON idempotency_records FROM wallet_app"); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errOut := runCmd(t, env, "prune", "-dry-run"); code != exitFailure {
+		t.Fatalf("prune with a failing query: code %d, want %d: %s", code, exitFailure, errOut)
+	}
 }
 
 func TestUsageAndConfigErrors(t *testing.T) {

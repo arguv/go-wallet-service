@@ -185,9 +185,18 @@ func (h *Handler) serveEndpoint(w http.ResponseWriter, r *http.Request, st *reqS
 			h.refuse(w, r, st, domain.CodeUnsupportedMediaType, nil)
 			return
 		}
-		body, ok := readBody(w, r)
-		if !ok {
-			h.refuse(w, r, st, domain.CodePayloadTooLarge, nil)
+		body, code := readBody(w, r)
+		if code == domain.CodeRequestCancelled {
+			// the body never fully arrived: audited as failed, like a command
+			// cancelled by the client
+			if st.op != "" {
+				h.cfg.Service.RecordFailure(r.Context(), st.call(), st.op, code, "")
+			}
+			writeProblem(w, newProblem(code, "", st.requestID), 0)
+			return
+		}
+		if code != "" {
+			h.refuse(w, r, st, code, nil)
 			return
 		}
 		st.body = body

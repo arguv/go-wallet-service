@@ -4,7 +4,10 @@
 package redis
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
@@ -30,4 +33,27 @@ func NewClient(url string, timeout time.Duration) (*goredis.Client, error) {
 	opt.DisableIdentity = true
 	opt.MaintNotificationsConfig = &maintnotifications.Config{Mode: maintnotifications.ModeDisabled}
 	return goredis.NewClient(opt), nil
+}
+
+// SetLogger routes go-redis's own log lines (dial failures, pool notices)
+// through log as structured warnings, instead of plain text on stderr in the
+// middle of the JSON log (MQA-2). go-redis keeps one process-wide logger, so
+// this affects every client; nil leaves the current logger in place.
+func SetLogger(log *slog.Logger) {
+	if log == nil {
+		return
+	}
+	goredis.SetLogger(slogAdapter{log: log})
+}
+
+// slogAdapter implements go-redis's internal Logging interface.
+type slogAdapter struct{ log *slog.Logger }
+
+func (a slogAdapter) Printf(ctx context.Context, format string, v ...any) {
+	msg := fmt.Sprintf(format, v...)
+	if ctx == nil { // go-redis may log without a context
+		a.log.Warn("redis client", "detail", msg)
+		return
+	}
+	a.log.WarnContext(ctx, "redis client", "detail", msg)
 }

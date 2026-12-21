@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -55,8 +57,8 @@ func cmdReconcile(ctx context.Context, e env, args []string) int {
 		for _, f := range rep.Findings {
 			_, _ = fmt.Fprintf(e.stdout, "MISMATCH %s %s\n", f.Check, f.ID)
 		}
-		for cur, v := range rep.SystemBalances {
-			_, _ = fmt.Fprintf(e.stdout, "system %s balance_minor=%d customers_minor=%d\n", cur, v, rep.CustomerBalances[cur])
+		for _, cur := range slices.Sorted(maps.Keys(rep.SystemBalances)) { // stable order across runs
+			_, _ = fmt.Fprintf(e.stdout, "system %s balance_minor=%d customers_minor=%d\n", cur, rep.SystemBalances[cur], rep.CustomerBalances[cur])
 		}
 		if rep.OK() {
 			_, _ = fmt.Fprintln(e.stdout, "reconcile: OK")

@@ -114,6 +114,8 @@ func (s *Service) execute(ctx context.Context, call Call, mc moneyCmd) (CommandR
 		s.release(ctx, scope, mc.key, token)
 		return s.fail(ctx, call, base, AuditFailed, domain.CodeRequestCancelled, ctx.Err())
 	case err != nil:
+		s.log.WarnContext(ctx, "rate limiter unavailable; refusing the command (fail closed)",
+			"operation", mc.op, "err", err)
 		s.release(ctx, scope, mc.key, token)
 		r, e := s.fail(ctx, call, base, AuditRefused, domain.CodeRateLimiterUnavailable, err)
 		return r, withRetryAfter(e, domain.CodeRateLimiterUnavailable, time.Second)

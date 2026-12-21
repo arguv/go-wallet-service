@@ -243,18 +243,23 @@ func testDepositTransferIdempotency(t *testing.T, c *client) {
 	expect(t, c.transfer(t, a, wa, wb, "tr-1", "30.26", "USD"), 422, "IDEMPOTENCY_KEY_REUSED")
 	// Missing key.
 	expect(t, c.transfer(t, a, wa, wb, "", "1.00", "USD"), 400, "IDEMPOTENCY_KEY_MISSING")
-	// GET /transfers/{id}: sender only.
+	// GET /transfers/{id}: sender and recipient see the same body; nobody else.
 	g := c.do(t, req{Path: "/transfers/" + id, User: a})
 	expect(t, g, 200, "")
 	if !jsonEqual(g.Body, tr.Body) {
 		t.Fatalf("GET transfer %s vs %s", g.Body, tr.Body)
 	}
-	expect(t, c.do(t, req{Path: "/transfers/" + id, User: b}), 404, "TRANSACTION_NOT_FOUND")
+	gb := c.do(t, req{Path: "/transfers/" + id, User: b})
+	expect(t, gb, 200, "")
+	if !jsonEqual(gb.Body, tr.Body) {
+		t.Fatalf("GET transfer as recipient %s vs %s", gb.Body, tr.Body)
+	}
+	expect(t, c.do(t, req{Path: "/transfers/" + id, User: "e2e-outsider"}), 404, "TRANSACTION_NOT_FOUND")
 	// Balances unchanged by replays and refusals.
 	if c.balance(t, a, wa) != "69.75" || c.balance(t, b, wb) != "30.25" {
 		t.Fatal("balances changed by replay/refusal")
 	}
-	t.Logf("deposit 201 then replay 201 Idempotent-Replayed:true (same id); transfer 30.25 → 201 + Location, A 69.75 / B 30.25; replay (bare and quoted key) identical body + header; different amount 422 IDEMPOTENCY_KEY_REUSED; missing key 400; GET by sender 200, by recipient 404")
+	t.Logf("deposit 201 then replay 201 Idempotent-Replayed:true (same id); transfer 30.25 → 201 + Location, A 69.75 / B 30.25; replay (bare and quoted key) identical body + header; different amount 422 IDEMPOTENCY_KEY_REUSED; missing key 400; GET by sender and recipient 200, by others 404")
 }
 
 func testInsufficientFunds(t *testing.T, c *client) {

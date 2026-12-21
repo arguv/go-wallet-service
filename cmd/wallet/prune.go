@@ -32,7 +32,7 @@ func cmdPrune(ctx context.Context, e env, args []string) int {
 	n, err := postgres.Prune(ctx, pool, postgres.PruneOptions{OlderThan: *older, Batch: *batch, DryRun: *dry})
 	if err != nil {
 		_, _ = fmt.Fprintln(e.stderr, "wallet prune:", err)
-		return exitUsageCfg
+		return exitFailure // runtime failure, like migrate and seed; 2 is for usage/config only
 	}
 	e.log.InfoContext(ctx, "prune finished", "compacted", n, "dry_run", *dry, "older_than", older.String())
 	return exitOK

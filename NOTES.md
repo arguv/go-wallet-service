@@ -52,6 +52,17 @@
   `/health/ready` with the same body and status (no earlier contract exists).
   Redis is not part of readiness.
 - `REQUEST_CANCELLED` (499) is for logs and audit only; the client is gone.
+  A request body whose read breaks (client went away, read timeout) is also
+  `REQUEST_CANCELLED`, audited as `failed`; the truncated bytes are never
+  decoded, so it is not reported as `MALFORMED_JSON`.
+- `GET /transfers/{id}` shows a transfer to its sender and to its recipient
+  (the owner of either customer wallet), with the same body, including
+  `reference` and `metadata`. Deposits and other users' transfers are 404.
+- An amount that is well formed but does not fit in `int64` minor units is
+  `AMOUNT_LIMIT_EXCEEDED`, like any other amount over the limit. Malformed
+  input, and input longer than 32 characters (`maxLength` in `openapi.yaml`),
+  is `INVALID_AMOUNT`.
+- An empty `cursor=` query parameter is `VALIDATION_FAILED` (`minLength: 1`).
 - JSON policy: duplicate keys at any depth and trailing data are
   `MALFORMED_JSON`; unknown members on deposits and transfers are
   `VALIDATION_FAILED` (matched case-sensitively); `POST /wallets` ignores
@@ -65,6 +76,14 @@
 - Service actors (gRPC) may read any customer wallet or transaction and move
   money between any customer wallets; users only their own (AD-9).
 - GCRA "burst 5" means at most 5 back-to-back requests from idle (AD-6).
+  The emission interval is kept in microseconds (`60000000 / rate`), so high
+  rates are not rounded to whole milliseconds; keys use the `wallet:rl:v2:`
+  prefix (v1 stored milliseconds and is ignored).
+- go-redis's own log lines go through the JSON logger as `WARN` entries, and a
+  limiter failure is logged as a structured warning as well as audited.
+- `wallet prune` exits 1 on a database failure, like `migrate` and `seed`; 2 is
+  for usage and configuration errors. `wallet reconcile` keeps 1 for a ledger
+  mismatch and 2 for any error, and prints system balances in currency order.
 - COMMIT runs on a detached context (AD-5). System wallets have fixed ids, no
   cached balance and are never locked (Option A, AD-11).
 - Seed data: Alice USD 1500.00 and AMD 500000.00, Bob USD 250.00 and AMD
@@ -86,34 +105,64 @@
 
 miniredis runs Lua on gopher-lua 5.1 and implements a subset of Redis. The
 GCRA script uses only `TIME`, `GET`, `SET … PX` and integer arithmetic in
-milliseconds formatted with `%.0f`. Tests pin `TIME` with `SetTime` and
+microseconds formatted with `%.0f` (exact in Lua's doubles at today's epoch). Tests pin `TIME` with `SetTime` and
 `ClockTTL`, and compare the script with a pure Go model. Real Redis 7 parity
 tests run only when `REDIS_TEST_DSN` is set and are skipped otherwise.
 
 ## Known gaps
 
-- Phases 8 (JWT, mTLS/SPIFFE), 9 (OpenTelemetry, metrics, telemetry flush) and
-  10 (CI workflow, black-box QA suite) are not implemented.
+- Phases 8 (JWT, mTLS/SPIFFE) and 9 (OpenTelemetry, metrics, telemetry flush)
+  are not implemented. Of phase 10, the CI workflow exists
+  (`.github/workflows/ci.yml`); nothing else of it does.
 - gRPC runs in plaintext on loopback until phase 8.
-- Real Redis 7 parity has not been run in this environment (no Redis available).
+- Real Redis 7 parity tests run only in CI (a Redis 7 service container), or
+  locally when `REDIS_TEST_DSN` is set.
+- The `R-*`, `AD-*`, `OV-*`, `ENV-*` and `§` references in code comments point
+  to the design documents of the original delivery, which are not part of this
+  repository.
 
-## Known defects accepted for this delivery (waived by the user, 2026-12-20)
+## Fixed after delivery
 
-Found in manual QA (`description/10_manual_qa_report.md`), all Low. The user chose to deliver
-with them open rather than run another fix cycle. Each should be fixed in a later change:
+The four Low defects found in manual QA and accepted at delivery are fixed:
 
-- **MQA-1:** an amount that does not fit in `int64` minor units is answered with
-  `INVALID_AMOUNT`, not `AMOUNT_LIMIT_EXCEEDED`. The request is still refused; only the code differs.
-- **MQA-2:** when Redis is unreachable, go-redis prints plain-text lines into the JSON log, and no
-  structured log entry records the rate-limiter failure. Refusals are still audited (503
-  `RATE_LIMITER_UNAVAILABLE`).
-- **MQA-3:** the README does not explain how to run `wallet migrate`, `seed`, `reconcile` or `prune`
-  against the dev database. Workaround: start the dev environment with
-  `go run ./cmd/devenv up` (from `work/`, after `source scripts/env.sh`), load the settings it writes
-  to `.tmp/devenv.env`, then run the subcommand from a second terminal (`devenv up` keeps running
-  until Ctrl-C). Without `-seed` the dev database is empty until `wallet seed` runs.
-- **MQA-4:** an empty `cursor=` query parameter is accepted (treated as no cursor), although
-  `openapi.yaml` declares `minLength: 1`.
+- **MQA-1:** an amount that does not fit in `int64` minor units is now
+  `AMOUNT_LIMIT_EXCEEDED`, not `INVALID_AMOUNT`.
+- **MQA-2:** go-redis no longer prints plain text into the JSON log, and a
+  limiter failure is logged as a structured warning.
+- **MQA-3:** the README explains how to run `migrate`, `seed`, `reconcile`,
+  `prune` and `serve` against the dev database (`devenv up` plus
+  `.tmp/devenv.env`).
+- **MQA-4:** an empty `cursor=` is refused with `VALIDATION_FAILED`.
 
-Other Low review and security findings still tracked: REV-3, REV-5..REV-7 (`07_review_report.md`),
-SEC-3..SEC-5 (`08_security_report.md`).
+`CheckRestrictedRole` also refuses PostgreSQL superusers now (part of SEC-3).
+
+## Open Low findings
+
+From the review and security passes of the original delivery; none blocks use.
+
+- **REV-3:** integration tests use fixed `time.Sleep` windows (winner hold,
+  stream-limit quiet window, connection-timeout window). Stable locally, but a
+  slow CI host could stretch them; condition polling would be sturdier.
+- **REV-4:** `TestLimitsPanicAndRateLimit` counts the audit row of an oversized
+  gRPC `Transfer` right after the client sees the error, while grpc-go writes
+  that row in a deferred stats callback. It should poll with a bounded wait.
+- **REV-5:** gRPC `Transfer` refusals that happen before the interceptors (a
+  malformed protobuf body, an unsupported `grpc-encoding`) are not audited;
+  only the oversized-message case is. The REST equivalent is audited.
+- **REV-6:** the 25 s command deadline starts after the body read, the
+  idempotency claim and the limiter call, while the 35 s REST `WriteTimeout`
+  counts from the end of the headers. A very slow body plus a maximal command
+  can exceed it and cut the response; an idempotent retry still returns the
+  stored outcome.
+- **REV-7:** the contract validator accepts a 421 on an unmatched route without
+  checking that the code is `HOST_NOT_ALLOWED` (test support only).
+- **SEC-3 (rest):** a role that is a member of the table owner, or that holds
+  `UPDATE`/`DELETE`/`TRUNCATE` on the ledger tables, still passes the startup
+  role check. `deploy/postgres/bootstrap.sql` removes such memberships, but the
+  service does not check for them.
+- **SEC-4 / SEC-5:** every unauthenticated or early-refused request on a money
+  route (including 421 `HOST_NOT_ALLOWED` after DNS rebinding) writes one
+  append-only `audit_logs` row before any rate limit, and audit logs have no
+  retention, so the table can be grown without bound from the local machine.
+  Planned with phase 8: limit or aggregate early refusals per peer and define
+  audit retention.

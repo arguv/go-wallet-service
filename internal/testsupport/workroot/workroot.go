@@ -1,4 +1,4 @@
-// Package workroot locates the module root (the work/ directory holding go.mod)
+// Package workroot locates the module root (the directory holding go.mod)
 // so test and dev tooling can place caches under .cache/ and runtime files
 // under .tmp/ regardless of the current package directory. Test/dev only.
 package workroot

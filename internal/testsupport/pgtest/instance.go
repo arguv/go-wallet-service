@@ -2,8 +2,8 @@
 // tooling (architecture §16.2). It is never imported by production code.
 //
 // Binaries (PostgreSQL bundle and the embedded-postgres supervisor) are cached
-// in work/.cache/postgres; runtime work directories live under
-// work/.tmp/postgres; ports are allocated automatically (Port(0)); test
+// in .cache/postgres; runtime work directories live under
+// .tmp/postgres; ports are allocated automatically (Port(0)); test
 // instances have no persistent DataDir.
 package pgtest
 

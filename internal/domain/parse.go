@@ -27,21 +27,31 @@ func ParseAmount(s string, c Currency) (Money, error) {
 	return m, nil
 }
 
+// parseMinor checks the grammar of the whole string first and only then
+// reports a value that does not fit in int64 minor units: a well-formed but
+// huge amount is ErrAmountLimitExceeded, anything malformed ErrInvalidAmount.
 func parseMinor(s string, k int) (int64, error) {
 	if len(s) == 0 || len(s) > maxAmountLen {
 		return 0, ErrInvalidAmount
 	}
-	i := 0
 	var v int64
+	overflow := false
+	push := func(d int64) {
+		if overflow {
+			return
+		}
+		var err error
+		if v, err = mulAdd(v, 10, d); err != nil {
+			overflow = true
+		}
+	}
+	i := 0
 	// integer part
 	if s[0] == '0' {
 		i = 1
 	} else {
 		for i < len(s) && isDigit(s[i]) {
-			var err error
-			if v, err = mulAdd(v, 10, int64(s[i]-'0')); err != nil {
-				return 0, ErrInvalidAmount
-			}
+			push(int64(s[i] - '0'))
 			i++
 		}
 		if i == 0 {
@@ -56,10 +66,7 @@ func parseMinor(s string, k int) (int64, error) {
 		i++
 		start := i
 		for i < len(s) && isDigit(s[i]) {
-			var err error
-			if v, err = mulAdd(v, 10, int64(s[i]-'0')); err != nil {
-				return 0, ErrInvalidAmount
-			}
+			push(int64(s[i] - '0'))
 			i++
 		}
 		frac = i - start
@@ -68,10 +75,10 @@ func parseMinor(s string, k int) (int64, error) {
 		}
 	}
 	for ; frac < k; frac++ {
-		var err error
-		if v, err = mulAdd(v, 10, 0); err != nil {
-			return 0, ErrInvalidAmount
-		}
+		push(0)
+	}
+	if overflow {
+		return 0, ErrAmountLimitExceeded
 	}
 	return v, nil
 }
