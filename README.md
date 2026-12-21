@@ -58,6 +58,21 @@ curl -s -X POST localhost:8080/api/v1/transfers -H 'X-User-Id: alice' \
 gRPC callers send `x-service-name: billing` (or another allowlisted name).
 Server reflection is registered only when `WALLET_ENV=development`.
 
+## Database setup (real PostgreSQL)
+
+Before the first `wallet migrate`, run the bootstrap script once as a superuser.
+It creates the `wallet_owner` and `wallet_app` roles and a locked-down database:
+
+```bash
+psql "postgres://postgres@db.example:5432/postgres" -X -v db=wallet \
+  -v owner_password="$WALLET_OWNER_PASSWORD" -v app_password="$WALLET_APP_PASSWORD" \
+  -f deploy/postgres/bootstrap.sql
+```
+
+Then run `wallet migrate` as `wallet_owner` and everything else as `wallet_app`.
+[`docs/database.md`](docs/database.md) lists the roles, every privilege they
+need and why.
+
 ## Operations
 
 - `wallet migrate [-status]` runs as the owner role (`WALLET_MIGRATE_DATABASE_URL`).
