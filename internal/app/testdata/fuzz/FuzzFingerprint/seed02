@@ -1,0 +1,9 @@
+go test fuzz v1
+string("transfer")
+string("A")
+string("B")
+int64(-9223372036854775808)
+string("USD")
+string("\x00")
+string("k\x00")
+string("v\x0a")

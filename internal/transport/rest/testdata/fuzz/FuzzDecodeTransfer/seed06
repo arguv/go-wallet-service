@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"amo\\u0000unt\":\"1\"}")

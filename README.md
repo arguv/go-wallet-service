@@ -1,0 +1,83 @@
+# Wallet Service v2 (Go)
+
+A double-entry wallet ledger with a REST API (`/api/v1`) and a gRPC API
+(`wallet.ledger.v1.Ledger`), PostgreSQL 16 for money and idempotency state,
+and a Redis GCRA rate limiter that fails closed.
+
+> **WARNING: development identity is NOT production authentication.**
+> REST trusts the `X-User-Id` header; gRPC trusts the `x-service-name`
+> metadata (checked only against `WALLET_GRPC_SERVICE_ALLOWLIST`). While this
+> mode is active, `wallet serve` refuses to start unless both listeners bind to
+> a loopback address (127.0.0.0/8, `::1`, `localhost`). Phase 8 replaces it
+> with JWT (users) and mTLS/SPIFFE (services).
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `cmd/wallet` | the binary: `serve`, `migrate`, `reconcile`, `prune`, `seed` |
+| `cmd/devenv` | dev only: embedded PostgreSQL 16 + miniredis on loopback |
+| `internal/domain` | currencies, money, the decimal parser, ids, error codes |
+| `internal/app` (+`ports`) | use cases, the idempotent executor, audit |
+| `internal/store/postgres`, `internal/store/redis` | adapters (pgx + sqlc, go-redis + Lua GCRA) |
+| `internal/transport/rest`, `internal/transport/grpc` | transports and the dev identity adapters |
+| `internal/server` | listeners (loopback rule), readiness, in-flight tracking, graceful shutdown |
+| `openapi.yaml`, `proto/ledger.proto` | the v1 contracts |
+| `migrations/` | goose SQL migrations (embedded) |
+| `internal/testsupport`, `test/` | test-only helpers and cross-layer suites |
+
+## Setup (project-local, nothing installed system-wide)
+
+```bash
+source scripts/env.sh     # caches in .cache/, runtime files in .tmp/
+go mod download
+scripts/tools.sh          # pinned tools into .cache/bin
+scripts/pg-warm.sh        # PostgreSQL 16 bundle into .cache/postgres
+```
+
+## Run locally
+
+```bash
+go build -o bin/wallet ./cmd/wallet
+go run ./cmd/devenv run -seed -- ./bin/wallet serve
+```
+
+`devenv` starts embedded PostgreSQL and miniredis, migrates, seeds Alice and
+Bob (USD and AMD wallets) and runs `serve` with `WALLET_DATABASE_URL`,
+`WALLET_MIGRATE_DATABASE_URL` and `WALLET_REDIS_URL` set. Defaults: REST on
+`127.0.0.1:8080`, gRPC on `127.0.0.1:9090`. Every variable is documented in
+`.env.example`.
+
+```bash
+curl -s localhost:8080/api/v1/dashboard -H 'X-User-Id: alice'
+curl -s -X POST localhost:8080/api/v1/transfers -H 'X-User-Id: alice' \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: demo-1' \
+  -d '{"from_wallet_id":"01J0SEEDA00000000000000840","to_wallet_id":"01J0SEEDB00000000000000840","amount":"12.50","currency":"USD"}'
+```
+
+gRPC callers send `x-service-name: billing` (or another allowlisted name).
+Server reflection is registered only when `WALLET_ENV=development`.
+
+## Operations
+
+- `wallet migrate [-status]` runs as the owner role (`WALLET_MIGRATE_DATABASE_URL`).
+- `wallet serve`, `reconcile`, `prune` and `seed` run as the restricted
+  application role (`WALLET_DATABASE_URL`) and refuse the table owner.
+- `wallet prune` compacts idempotency records older than the retention
+  (default 168h) into permanent tombstones. It never deletes. Run it from an
+  external scheduler (cron or a systemd timer) every hour.
+- `wallet reconcile` checks every ledger invariant in one snapshot; exit 1 on a mismatch.
+- `SIGTERM`/`SIGINT`: readiness turns 503 and gRPC health `NOT_SERVING`, then
+  after `WALLET_SHUTDOWN_DRAIN_DELAY` both servers drain under one
+  `WALLET_SHUTDOWN_TIMEOUT` deadline; PostgreSQL and Redis close last. A second
+  signal skips the drain delay.
+
+## Checks
+
+```bash
+scripts/check.sh          # full gate set (gofmt, build, vet, lint, buf, generated code, -race tests, fuzz, deps)
+scripts/check.sh --fast   # without fuzzing
+scripts/security.sh       # govulncheck, gosec, gitleaks
+```
+
+See `NOTES.md` for interpretations, deviations and known limits.

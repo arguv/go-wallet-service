@@ -1,0 +1,10 @@
+# gitleaks config: default rules, excluding project-local caches/runtime.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "project-local caches and runtime state"
+paths = [
+  '''(^|/)\.cache/''',
+  '''(^|/)\.tmp/''',
+]

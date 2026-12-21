@@ -1,0 +1,9 @@
+version: v2
+# Local plugins only (ENV-T-2). Run through scripts/env.sh so .cache/bin is on PATH.
+plugins:
+  - local: .cache/bin/protoc-gen-go
+    out: .
+    opt: module=example.com/wallet
+  - local: .cache/bin/protoc-gen-go-grpc
+    out: .
+    opt: module=example.com/wallet

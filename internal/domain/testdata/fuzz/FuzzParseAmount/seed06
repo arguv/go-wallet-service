@@ -1,0 +1,3 @@
+go test fuzz v1
+string("92233720368547758.07")
+byte('\x00')

@@ -1,0 +1,44 @@
+# Project-local caches and runtime state (never delivered)
+.cache/
+.tmp/
+
+# Build outputs
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+__debug_bin*
+
+# Test and profiling output
+*.out
+coverage.*
+*.coverprofile
+*.prof
+*.pprof
+
+# Go workspace files (local multi-module setups)
+go.work
+go.work.sum
+
+# Local environment files (use .env.example as the template)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+/description
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db

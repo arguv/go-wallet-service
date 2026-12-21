@@ -1,0 +1,9 @@
+go test fuzz v1
+string("deposit")
+string("x")
+string("y")
+int64(0)
+string("")
+string("r")
+string("=")
+string("&")

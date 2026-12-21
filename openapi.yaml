@@ -1,0 +1,653 @@
+openapi: 3.0.3
+info:
+  title: Wallet Service v2 REST API
+  version: 1.0.0
+  description: |
+    Version 1 contract of the Wallet Service REST API (gRPC: `proto/ledger.proto`).
+
+    **Money.** Amounts are decimal strings with the exact currency scale
+    (USD, EUR, AMD: 2 digits; JPY: 0). Requests may give 1..scale fraction
+    digits ("10.5" = 10.50 USD) but never more ("10.500" is refused) and never
+    a JSON number. At most 1,000,000 major units per deposit or transfer.
+
+    **Idempotency.** `POST /transfers` and `POST /wallets/{id}/deposits`
+    require an `Idempotency-Key` header (1-64 characters of `[!#-~]`, an
+    optional surrounding pair of double quotes is stripped). The key is scoped
+    to the caller (`user:<id>` or `service:<name>`), never to the protocol or
+    route: the same caller, key and command over REST and gRPC execute once.
+    The command fingerprint is the lowercase hex SHA-256 of the canonical
+    encoding `"wallet-command-v1" 0x00`, then length-prefixed (uint32 big
+    endian) operation, from wallet id ("" for deposits), to wallet id, the
+    amount in minor units (int64 big endian), currency, reference, and the
+    metadata entry count followed by its key/value pairs sorted bytewise.
+    Same key with a different command is refused with 422
+    `IDEMPOTENCY_KEY_REUSED`; while the first request runs, 409
+    `IDEMPOTENCY_KEY_IN_PROGRESS`. Replays return the original status and body
+    with `Idempotent-Replayed: true`. The full outcome is kept for 7 days;
+    after that the key is kept forever as a tombstone, so it can never move
+    money twice (replays are rebuilt from the ledger).
+
+    **Identity (development stub, NOT production authentication).** In this
+    delivery the caller is whoever the `X-User-Id` header names. The server
+    only starts on loopback addresses while this mode is active, and it
+    refuses any request whose `Host` is not a loopback name or literal with
+    421 `HOST_NOT_ALLOWED` (DNS-rebinding guard). Phase 8 replaces it with JWT
+    bearer authentication.
+
+    **Errors** are `application/problem+json` documents with a stable `code`.
+    Every response carries `X-Request-Id`.
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+paths:
+  /health/live:
+    get:
+      operationId: healthLive
+      summary: Liveness (never checks dependencies)
+      responses:
+        "200":
+          description: The process is running.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Live" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+  /health/ready:
+    get:
+      operationId: healthReady
+      summary: Readiness (PostgreSQL reachable and not shutting down; Redis is not checked)
+      responses:
+        "200": { $ref: "#/components/responses/Ready" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/NotReady" }
+  /health:
+    get:
+      operationId: health
+      summary: Legacy alias of /health/ready (same format and status behaviour)
+      responses:
+        "200": { $ref: "#/components/responses/Ready" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/NotReady" }
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: The caller's wallets and the most recent transactions across them (no pagination)
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/XRequestId"
+        - name: recent_transactions_limit
+          in: query
+          required: false
+          description: 1-20, default 10. Anything else is 422 VALIDATION_FAILED.
+          schema: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        "200":
+          description: Dashboard.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dashboard" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /wallets:
+    get:
+      operationId: listWallets
+      summary: The caller's wallets, ordered by currency
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: Wallets.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    post:
+      operationId: createWallet
+      summary: Open a wallet (one per caller per currency). Audited; no idempotency key.
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateWalletRequest" }
+      responses:
+        "201":
+          description: Created.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wallet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /wallets/{id}:
+    get:
+      operationId: getWallet
+      summary: One of the caller's wallets
+      parameters:
+        - $ref: "#/components/parameters/WalletIdPath"
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: Wallet.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wallet" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /wallets/{id}/deposits:
+    post:
+      operationId: deposit
+      summary: Test top-up of one of the caller's wallets (idempotent, rate limited)
+      parameters:
+        - $ref: "#/components/parameters/WalletIdPath"
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepositRequest" }
+      responses:
+        "201":
+          description: Deposited (or replayed).
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+            Idempotent-Replayed: { $ref: "#/components/headers/Idempotent-Replayed" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Deposit" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /wallets/{id}/transactions:
+    get:
+      operationId: walletHistory
+      summary: Cursor-paginated history of one of the caller's wallets, newest first
+      parameters:
+        - $ref: "#/components/parameters/WalletIdPath"
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/XRequestId"
+        - name: limit
+          in: query
+          required: false
+          description: 1-100, default 20.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque `next_cursor` of the previous page.
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: One page.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/History" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /transfers:
+    post:
+      operationId: createTransfer
+      summary: Transfer from one of the caller's wallets to any active customer wallet (idempotent, rate limited)
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferRequest" }
+      responses:
+        "201":
+          description: Transferred (or replayed).
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+            Location: { $ref: "#/components/headers/Location" }
+            Idempotent-Replayed: { $ref: "#/components/headers/Idempotent-Replayed" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transfer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /transfers/{id}:
+    get:
+      operationId: getTransfer
+      summary: A transfer the caller sent (anything else is 404)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Transaction id (ULID, case-insensitive). Invalid ids are 404.
+          schema: { type: string, minLength: 1 }
+        - $ref: "#/components/parameters/XUserId"
+        - $ref: "#/components/parameters/XRequestId"
+      responses:
+        "200":
+          description: Transfer.
+          headers:
+            X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transfer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "421": { $ref: "#/components/responses/HostNotAllowed" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+components:
+  parameters:
+    XUserId:
+      name: X-User-Id
+      in: header
+      required: true
+      description: |
+        DEVELOPMENT IDENTITY STUB, NOT production authentication. The calling
+        user id (`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`, not "system"). Missing,
+        repeated or invalid ⇒ 401 UNAUTHENTICATED.
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 1-64 characters of `[!#-~]`, optionally wrapped in one pair of double quotes.
+      schema: { type: string, minLength: 1, maxLength: 66 }
+    XRequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Accepted when it matches `^[A-Za-z0-9._:-]{1,64}$`; otherwise a new id is generated.
+      schema: { type: string }
+    WalletIdPath:
+      name: id
+      in: path
+      required: true
+      description: Wallet id (ULID, case-insensitive). Invalid, foreign and system ids are 404.
+      schema: { type: string, minLength: 1 }
+  headers:
+    X-Request-Id:
+      required: true
+      description: The accepted or generated request id (also in logs and audit rows).
+      schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+    Location:
+      required: true
+      schema: { type: string }
+    Idempotent-Replayed:
+      required: false
+      description: "`true` when the response replays a stored outcome."
+      schema: { type: string, enum: ["true"] }
+    Retry-After:
+      required: true
+      description: Seconds (integer, at least 1).
+      schema: { type: string, pattern: "^[1-9][0-9]*$" }
+    Allow:
+      required: true
+      schema: { type: string }
+  responses:
+    Ready:
+      description: Ready.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Ready" }
+    NotReady:
+      description: Not ready (database unreachable or shutting down). Problem with `checks`.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    BadRequest:
+      description: MALFORMED_JSON, IDEMPOTENCY_KEY_MISSING or IDEMPOTENCY_KEY_INVALID.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    HostNotAllowed:
+      description: >-
+        HOST_NOT_ALLOWED. While the development identity stub is active the
+        `Host` must be `localhost`, a 127.0.0.0/8 literal or `[::1]` (any port,
+        case-insensitive); anything else (DNS rebinding) is refused before
+        identity, routing or validation.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthenticated:
+      description: UNAUTHENTICATED (development identity missing or invalid).
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: WALLET_NOT_FOUND or TRANSACTION_NOT_FOUND (also replayed for stored rejections).
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+        Idempotent-Replayed: { $ref: "#/components/headers/Idempotent-Replayed" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: IDEMPOTENCY_KEY_IN_PROGRESS or WALLET_ALREADY_EXISTS.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PayloadTooLarge:
+      description: PAYLOAD_TOO_LARGE (body over 64 KiB).
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    UnsupportedMediaType:
+      description: UNSUPPORTED_MEDIA_TYPE (only application/json, optional charset=utf-8).
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unprocessable:
+      description: |
+        VALIDATION_FAILED, INVALID_AMOUNT, AMOUNT_LIMIT_EXCEEDED, UNSUPPORTED_CURRENCY,
+        SAME_WALLET_TRANSFER, IDEMPOTENCY_KEY_REUSED, or a stored business rejection
+        (WALLET_NOT_ACTIVE, CURRENCY_MISMATCH, INSUFFICIENT_FUNDS, BALANCE_OVERFLOW).
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+        Idempotent-Replayed: { $ref: "#/components/headers/Idempotent-Replayed" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    RateLimited:
+      description: RATE_LIMITED (60/min per caller and operation, burst 5). Retry with the same key.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unavailable:
+      description: |
+        SERVICE_UNAVAILABLE, RATE_LIMITER_UNAVAILABLE (fail closed), LOCK_TIMEOUT or
+        OUTCOME_UNKNOWN. Retry with the same key.
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Internal:
+      description: INTERNAL (safe text only).
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/X-Request-Id" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Ulid:
+      type: string
+      pattern: "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    Currency:
+      type: string
+      enum: [AMD, EUR, JPY, USD]
+    AmountOut:
+      type: string
+      description: Exact scale (2 digits for USD/EUR/AMD, none for JPY).
+      pattern: "^(0|[1-9][0-9]*)(\\.[0-9]{2})?$"
+    AmountIn:
+      type: string
+      description: Positive decimal, 1..scale fraction digits, no sign/exponent/whitespace.
+      pattern: "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+      maxLength: 32
+    Reference:
+      type: string
+      maxLength: 128
+    Metadata:
+      type: object
+      maxProperties: 16
+      additionalProperties: { type: string, maxLength: 256 }
+    Timestamp:
+      type: string
+      format: date-time
+    Live:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    Ready:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok] }
+        checks:
+          type: object
+          additionalProperties: false
+          required: [database]
+          properties:
+            database: { type: string, enum: [ok] }
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, request_id]
+      properties:
+        type: { type: string, pattern: "^urn:wallet:error:[A-Z_]+$" }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          enum: [MALFORMED_JSON, VALIDATION_FAILED, INVALID_AMOUNT, AMOUNT_LIMIT_EXCEEDED, UNSUPPORTED_CURRENCY,
+            SAME_WALLET_TRANSFER, IDEMPOTENCY_KEY_MISSING, IDEMPOTENCY_KEY_INVALID, IDEMPOTENCY_KEY_IN_PROGRESS,
+            IDEMPOTENCY_KEY_REUSED, UNAUTHENTICATED, WALLET_NOT_FOUND, TRANSACTION_NOT_FOUND, WALLET_ALREADY_EXISTS,
+            WALLET_NOT_ACTIVE, CURRENCY_MISMATCH, INSUFFICIENT_FUNDS, BALANCE_OVERFLOW, RATE_LIMITED,
+            RATE_LIMITER_UNAVAILABLE, LOCK_TIMEOUT, OUTCOME_UNKNOWN, SERVICE_UNAVAILABLE, PAYLOAD_TOO_LARGE,
+            UNSUPPORTED_MEDIA_TYPE, ROUTE_NOT_FOUND, METHOD_NOT_ALLOWED, HOST_NOT_ALLOWED, REQUEST_CANCELLED,
+            INTERNAL]
+        detail: { type: string }
+        request_id: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, code, message]
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }
+        checks:
+          type: object
+          description: Readiness failures only.
+          additionalProperties: false
+          properties:
+            database: { type: string, enum: [ok, fail] }
+            shutdown: { type: string, enum: [ok, draining] }
+    CreateWalletRequest:
+      type: object
+      description: Unknown members are ignored (forward compatible).
+      required: [currency]
+      properties:
+        currency: { type: string }
+    Wallet:
+      type: object
+      additionalProperties: false
+      required: [id, currency, balance, status, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Ulid" }
+        currency: { $ref: "#/components/schemas/Currency" }
+        balance: { $ref: "#/components/schemas/AmountOut" }
+        status: { type: string, enum: [active, frozen, closed] }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+    WalletList:
+      type: object
+      additionalProperties: false
+      required: [wallets]
+      properties:
+        wallets:
+          type: array
+          items: { $ref: "#/components/schemas/Wallet" }
+    DepositRequest:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount: { $ref: "#/components/schemas/AmountIn" }
+        currency: { $ref: "#/components/schemas/Currency" }
+        reference: { $ref: "#/components/schemas/Reference" }
+        metadata: { $ref: "#/components/schemas/Metadata" }
+    Deposit:
+      type: object
+      additionalProperties: false
+      required: [id, wallet_id, amount, currency, reference, metadata, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Ulid" }
+        wallet_id: { $ref: "#/components/schemas/Ulid" }
+        amount: { $ref: "#/components/schemas/AmountOut" }
+        currency: { $ref: "#/components/schemas/Currency" }
+        reference: { $ref: "#/components/schemas/Reference" }
+        metadata: { $ref: "#/components/schemas/Metadata" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+    TransferRequest:
+      type: object
+      additionalProperties: false
+      required: [from_wallet_id, to_wallet_id, amount, currency]
+      properties:
+        from_wallet_id: { type: string }
+        to_wallet_id: { type: string }
+        amount: { $ref: "#/components/schemas/AmountIn" }
+        currency: { $ref: "#/components/schemas/Currency" }
+        reference: { $ref: "#/components/schemas/Reference" }
+        metadata: { $ref: "#/components/schemas/Metadata" }
+    Transfer:
+      type: object
+      additionalProperties: false
+      required: [id, from_wallet_id, to_wallet_id, amount, currency, reference, metadata, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Ulid" }
+        from_wallet_id: { $ref: "#/components/schemas/Ulid" }
+        to_wallet_id: { $ref: "#/components/schemas/Ulid" }
+        amount: { $ref: "#/components/schemas/AmountOut" }
+        currency: { $ref: "#/components/schemas/Currency" }
+        reference: { $ref: "#/components/schemas/Reference" }
+        metadata: { $ref: "#/components/schemas/Metadata" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+    HistoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, type, amount, currency, direction, balance_after, counterparty_wallet_id, reference, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Ulid" }
+        type: { type: string, enum: [deposit, transfer] }
+        amount: { $ref: "#/components/schemas/AmountOut" }
+        currency: { $ref: "#/components/schemas/Currency" }
+        direction: { type: string, enum: [debit, credit] }
+        balance_after: { $ref: "#/components/schemas/AmountOut" }
+        counterparty_wallet_id:
+          type: string
+          nullable: true
+          pattern: "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          description: null for deposits.
+        reference: { $ref: "#/components/schemas/Reference" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+    History:
+      type: object
+      additionalProperties: false
+      required: [transactions, next_cursor]
+      properties:
+        transactions:
+          type: array
+          items: { $ref: "#/components/schemas/HistoryItem" }
+        next_cursor:
+          type: string
+          nullable: true
+    Dashboard:
+      type: object
+      additionalProperties: false
+      required: [wallets, recent_transactions]
+      properties:
+        wallets:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, currency, balance]
+            properties:
+              id: { $ref: "#/components/schemas/Ulid" }
+              currency: { $ref: "#/components/schemas/Currency" }
+              balance: { $ref: "#/components/schemas/AmountOut" }
+        recent_transactions:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, wallet_id, amount, currency, direction, created_at]
+            properties:
+              id: { $ref: "#/components/schemas/Ulid" }
+              wallet_id: { $ref: "#/components/schemas/Ulid" }
+              amount: { $ref: "#/components/schemas/AmountOut" }
+              currency: { $ref: "#/components/schemas/Currency" }
+              direction: { type: string, enum: [debit, credit] }
+              created_at: { $ref: "#/components/schemas/Timestamp" }

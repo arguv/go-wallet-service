@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package wallet.ledger.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/wallet/gen/ledger/v1;ledgerv1";
+
+// Ledger is the internal service-to-service API (architecture §11.1).
+service Ledger {
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  rpc Transfer(TransferRequest) returns (TransferResponse);
+  rpc GetTransaction(GetTransactionRequest) returns (GetTransactionResponse);
+}
+
+enum TransactionType {
+  TRANSACTION_TYPE_UNSPECIFIED = 0;
+  TRANSACTION_TYPE_DEPOSIT = 1;
+  TRANSACTION_TYPE_TRANSFER = 2;
+}
+
+message GetBalanceRequest {
+  string wallet_id = 1;
+}
+
+message GetBalanceResponse {
+  string wallet_id = 1;
+  string currency = 2;
+  int64 balance_minor = 3;
+  int32 scale = 4;
+  string status = 5;
+}
+
+message TransferRequest {
+  string idempotency_key = 1;
+  string from_wallet_id = 2;
+  string to_wallet_id = 3;
+  int64 amount_minor = 4;
+  string currency = 5;
+  string reference = 6;
+  map<string, string> metadata = 7;
+}
+
+message TransferResponse {
+  Transaction transaction = 1;
+  bool replayed = 2;
+}
+
+message GetTransactionRequest {
+  string transaction_id = 1;
+}
+
+message GetTransactionResponse {
+  Transaction transaction = 1;
+}
+
+message Transaction {
+  string id = 1;
+  TransactionType type = 2;
+  // Empty for deposits.
+  string from_wallet_id = 3;
+  string to_wallet_id = 4;
+  int64 amount_minor = 5;
+  string currency = 6;
+  string reference = 7;
+  map<string, string> metadata = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
