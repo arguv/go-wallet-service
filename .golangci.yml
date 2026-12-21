@@ -29,9 +29,9 @@ linters:
         domain:
           files: ["**/internal/domain/**"]
           deny:
-            - { pkg: example.com/wallet/internal/app, desc: "domain must not depend on app" }
-            - { pkg: example.com/wallet/internal/store, desc: "domain must not depend on store" }
-            - { pkg: example.com/wallet/internal/transport, desc: "domain must not depend on transport" }
+            - { pkg: github.com/arguv/go-wallet-service/internal/app, desc: "domain must not depend on app" }
+            - { pkg: github.com/arguv/go-wallet-service/internal/store, desc: "domain must not depend on store" }
+            - { pkg: github.com/arguv/go-wallet-service/internal/transport, desc: "domain must not depend on transport" }
             - { pkg: github.com/jackc/pgx, desc: "domain is stdlib-only" }
             - { pkg: github.com/redis/go-redis, desc: "domain is stdlib-only" }
             - { pkg: google.golang.org/grpc, desc: "domain is stdlib-only" }
@@ -39,8 +39,8 @@ linters:
         app:
           files: ["**/internal/app/**"]
           deny:
-            - { pkg: example.com/wallet/internal/store, desc: "app depends on ports, not adapters" }
-            - { pkg: example.com/wallet/internal/transport, desc: "app must not depend on transport" }
+            - { pkg: github.com/arguv/go-wallet-service/internal/store, desc: "app depends on ports, not adapters" }
+            - { pkg: github.com/arguv/go-wallet-service/internal/transport, desc: "app must not depend on transport" }
             - { pkg: github.com/jackc/pgx, desc: "pgx belongs in store/postgres" }
             - { pkg: github.com/redis/go-redis, desc: "go-redis belongs in store/redis" }
             - { pkg: google.golang.org/grpc, desc: "grpc belongs in transport/grpc" }
@@ -50,7 +50,7 @@ linters:
           deny:
             - { pkg: github.com/fergusstrange/embedded-postgres, desc: "test/dev only (ENV-PG-8)" }
             - { pkg: github.com/alicebob/miniredis, desc: "test/dev only (ENV-RD-1)" }
-            - { pkg: example.com/wallet/internal/testsupport, desc: "test/dev only" }
+            - { pkg: github.com/arguv/go-wallet-service/internal/testsupport, desc: "test/dev only" }
             - { pkg: github.com/getkin/kin-openapi, desc: "contract tests only" }
   exclusions:
     paths:

@@ -3,7 +3,7 @@ package postgres
 import (
 	"github.com/jackc/pgx/v5"
 
-	"example.com/wallet/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
 )
 
 // RawTx exposes the pgx.Tx behind a ports.Tx to the external test package.

@@ -13,7 +13,7 @@ func TestAppDoesNotImportAdapters(t *testing.T) {
 	if err != nil {
 		t.Skip("go not on PATH (source scripts/env.sh)")
 	}
-	for _, pkg := range []string{"example.com/wallet/internal/domain", "example.com/wallet/internal/app", "example.com/wallet/internal/app/ports"} {
+	for _, pkg := range []string{"github.com/arguv/go-wallet-service/internal/domain", "github.com/arguv/go-wallet-service/internal/app", "github.com/arguv/go-wallet-service/internal/app/ports"} {
 		out, err := exec.CommandContext(t.Context(), gobin, "list", "-deps", pkg).Output() // #nosec G204 -- fixed arguments
 		if err != nil {
 			t.Fatal(err)

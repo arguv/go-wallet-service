@@ -8,13 +8,13 @@ import (
 	"os/signal"
 	"syscall"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/idgen"
-	"example.com/wallet/internal/server"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/store/redis"
-	grpct "example.com/wallet/internal/transport/grpc"
-	"example.com/wallet/internal/transport/rest"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/idgen"
+	"github.com/arguv/go-wallet-service/internal/server"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/redis"
+	grpct "github.com/arguv/go-wallet-service/internal/transport/grpc"
+	"github.com/arguv/go-wallet-service/internal/transport/rest"
 )
 
 // cmdServe runs REST and gRPC with graceful shutdown (architecture §13–14):

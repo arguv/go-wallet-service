@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"example.com/wallet/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
 )
 
 // Options tunes the service. Zero values take the defaults below.

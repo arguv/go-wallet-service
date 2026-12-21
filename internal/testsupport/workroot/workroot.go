@@ -13,7 +13,7 @@ import (
 )
 
 // ModulePath is the module this package expects to find in go.mod.
-const ModulePath = "example.com/wallet"
+const ModulePath = "github.com/arguv/go-wallet-service"
 
 // Find walks up from the current working directory to the directory whose
 // go.mod declares ModulePath. WALLET_WORK_ROOT overrides the search.

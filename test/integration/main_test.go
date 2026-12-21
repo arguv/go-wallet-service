@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/idgen"
-	"example.com/wallet/internal/logx"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/store/ratelimit"
-	"example.com/wallet/internal/store/redis"
-	"example.com/wallet/internal/testsupport/pgtest"
-	"example.com/wallet/internal/testsupport/redistest"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/idgen"
+	"github.com/arguv/go-wallet-service/internal/logx"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/store/redis"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/redistest"
 )
 
 func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }

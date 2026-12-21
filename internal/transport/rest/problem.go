@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // Problem is an application/problem+json document (architecture §10.3).

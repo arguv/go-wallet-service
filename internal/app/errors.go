@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // FieldError describes one invalid input field.

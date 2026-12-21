@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
 )
 
 var hashA, hashB = strings.Repeat("a1", 32), strings.Repeat("b2", 32)

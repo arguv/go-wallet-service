@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
 )
 
 // R-ID-1: 50 concurrent requests with one key ⇒ exactly one execution; every

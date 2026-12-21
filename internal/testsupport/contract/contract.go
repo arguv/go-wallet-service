@@ -22,7 +22,7 @@ import (
 	"github.com/getkin/kin-openapi/routers"
 	"github.com/getkin/kin-openapi/routers/gorillamux"
 
-	"example.com/wallet/internal/testsupport/workroot"
+	"github.com/arguv/go-wallet-service/internal/testsupport/workroot"
 )
 
 // Validator holds the loaded spec and the operations exercised so far.

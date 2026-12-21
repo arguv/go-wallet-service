@@ -587,7 +587,7 @@ const file_ledger_proto_rawDesc = "" +
 	"\n" +
 	"GetBalance\x12#.wallet.ledger.v1.GetBalanceRequest\x1a$.wallet.ledger.v1.GetBalanceResponse\x12Q\n" +
 	"\bTransfer\x12!.wallet.ledger.v1.TransferRequest\x1a\".wallet.ledger.v1.TransferResponse\x12c\n" +
-	"\x0eGetTransaction\x12'.wallet.ledger.v1.GetTransactionRequest\x1a(.wallet.ledger.v1.GetTransactionResponseB+Z)example.com/wallet/gen/ledger/v1;ledgerv1b\x06proto3"
+	"\x0eGetTransaction\x12'.wallet.ledger.v1.GetTransactionRequest\x1a(.wallet.ledger.v1.GetTransactionResponseB;Z9github.com/arguv/go-wallet-service/gen/ledger/v1;ledgerv1b\x06proto3"
 
 var (
 	file_ledger_proto_rawDescOnce sync.Once

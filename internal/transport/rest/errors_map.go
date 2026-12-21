@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // StatusClientClosedRequest is the non-standard 499 used for REQUEST_CANCELLED

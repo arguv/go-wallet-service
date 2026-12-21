@@ -9,10 +9,10 @@ import (
 	"google.golang.org/grpc/stats"
 	"google.golang.org/grpc/status"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/logx"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/logx"
 )
 
 // refusalStats audits state-changing calls that grpc-go refuses before any

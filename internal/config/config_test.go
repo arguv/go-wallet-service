@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/config"
+	"github.com/arguv/go-wallet-service/internal/config"
 )
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }

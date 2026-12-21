@@ -5,7 +5,7 @@ import (
 	"flag"
 	"fmt"
 
-	"example.com/wallet/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
 )
 
 // cmdMigrate runs goose Up (or -status) as the owner role (WALLET_MIGRATE_DATABASE_URL).

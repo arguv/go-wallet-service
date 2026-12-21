@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // 20 concurrent deposits from one actor on a fresh bucket: the Lua script is

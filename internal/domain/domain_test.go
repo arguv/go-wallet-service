@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 func TestCurrencyRegistry(t *testing.T) {

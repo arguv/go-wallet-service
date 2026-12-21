@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
 )
 
 // testSeed returns a reproducible random seed: WALLET_TEST_SEED when set,

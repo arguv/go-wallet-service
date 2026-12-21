@@ -3,7 +3,7 @@ version: v2
 plugins:
   - local: .cache/bin/protoc-gen-go
     out: .
-    opt: module=example.com/wallet
+    opt: module=github.com/arguv/go-wallet-service
   - local: .cache/bin/protoc-gen-go-grpc
     out: .
-    opt: module=example.com/wallet
+    opt: module=github.com/arguv/go-wallet-service

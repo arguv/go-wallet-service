@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/config"
-	"example.com/wallet/internal/transport/rest"
+	"github.com/arguv/go-wallet-service/internal/config"
+	"github.com/arguv/go-wallet-service/internal/transport/rest"
 )
 
 // REV-2: the largest command deadline config accepts, plus the detached 5 s

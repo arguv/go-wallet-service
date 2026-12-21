@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"example.com/wallet/internal/logx"
+	"github.com/arguv/go-wallet-service/internal/logx"
 )
 
 func TestRequestIDAddedToRecords(t *testing.T) {

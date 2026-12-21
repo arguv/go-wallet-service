@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // ---- unit of work ----

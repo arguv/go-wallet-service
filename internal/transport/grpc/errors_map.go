@@ -3,7 +3,7 @@ package grpc
 import (
 	"google.golang.org/grpc/codes"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // Code maps an ErrorCode to a gRPC status code (architecture §5.6). The

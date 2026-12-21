@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/testsupport/apptest"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/testsupport/apptest"
 )
 
 // SEC-1 regression: while development identity is active (apptest mirrors

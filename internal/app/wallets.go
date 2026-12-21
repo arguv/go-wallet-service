@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 func viewOf(w domain.Wallet) WalletView {

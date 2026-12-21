@@ -1,4 +1,4 @@
-module example.com/wallet
+module github.com/arguv/go-wallet-service
 
 go 1.27.0
 

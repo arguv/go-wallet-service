@@ -10,7 +10,7 @@ import (
 
 	goredis "github.com/redis/go-redis/v9"
 
-	"example.com/wallet/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
 )
 
 //go:embed gcra.lua

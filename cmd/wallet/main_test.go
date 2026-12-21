@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/wallet/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
 )
 
 // The test binary may use test infrastructure; the production graph may not

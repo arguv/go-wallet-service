@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"log/slog"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/idgen"
-	"example.com/wallet/internal/store/postgres"
-	"example.com/wallet/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/idgen"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
 )
 
 // Wallet is one seeded wallet with its opening deposit.

@@ -20,7 +20,7 @@ func TestProductionDependencyGuard(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("go list -deps: %v\n%s", err, errb.String())
 	}
-	forbidden := []string{"embedded-postgres", "miniredis", "gopher-lua", "kin-openapi", "example.com/wallet/internal/testsupport"}
+	forbidden := []string{"embedded-postgres", "miniredis", "gopher-lua", "kin-openapi", "github.com/arguv/go-wallet-service/internal/testsupport"}
 	for _, line := range strings.Split(out.String(), "\n") {
 		for _, f := range forbidden {
 			if strings.Contains(line, f) {

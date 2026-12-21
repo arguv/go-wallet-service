@@ -4,7 +4,7 @@ package wallet.ledger.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "example.com/wallet/gen/ledger/v1;ledgerv1";
+option go_package = "github.com/arguv/go-wallet-service/gen/ledger/v1;ledgerv1";
 
 // Ledger is the internal service-to-service API (architecture §11.1).
 service Ledger {

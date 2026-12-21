@@ -5,7 +5,7 @@ import (
 	"flag"
 	"fmt"
 
-	"example.com/wallet/internal/seed"
+	"github.com/arguv/go-wallet-service/internal/seed"
 )
 
 // cmdSeed creates and funds the demo wallets (idempotent).

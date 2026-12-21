@@ -7,9 +7,9 @@ package integration
 import (
 	"testing"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/store/ratelimit"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/store/ratelimit"
 )
 
 // Frozen and closed wallets (status changed by an operator as the owner

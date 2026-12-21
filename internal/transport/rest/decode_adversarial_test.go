@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 func TestDecodeAdversarial(t *testing.T) {

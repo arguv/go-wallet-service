@@ -3,9 +3,9 @@ package rest
 import (
 	"time"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // Response representations (architecture §10.1). Amounts are always decimal

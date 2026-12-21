@@ -4,8 +4,8 @@ import (
 	"context"
 	"unicode/utf8"
 
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // Audit outcomes (audit_logs.outcome).

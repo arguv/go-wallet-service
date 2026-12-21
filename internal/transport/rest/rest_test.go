@@ -13,12 +13,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/domain"
-	"example.com/wallet/internal/testsupport/apptest"
-	"example.com/wallet/internal/testsupport/contract"
-	"example.com/wallet/internal/testsupport/pgtest"
-	"example.com/wallet/internal/transport/rest"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/domain"
+	"github.com/arguv/go-wallet-service/internal/testsupport/apptest"
+	"github.com/arguv/go-wallet-service/internal/testsupport/contract"
+	"github.com/arguv/go-wallet-service/internal/testsupport/pgtest"
+	"github.com/arguv/go-wallet-service/internal/transport/rest"
 )
 
 func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }

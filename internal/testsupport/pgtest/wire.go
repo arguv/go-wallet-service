@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"example.com/wallet/internal/store/postgres"
+	"github.com/arguv/go-wallet-service/internal/store/postgres"
 )
 
 // Default wiring (architecture §16.2): the template is migrated with the real

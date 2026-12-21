@@ -7,10 +7,10 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	ledgerv1 "example.com/wallet/gen/ledger/v1"
-	"example.com/wallet/internal/app"
-	"example.com/wallet/internal/app/ports"
-	"example.com/wallet/internal/domain"
+	ledgerv1 "github.com/arguv/go-wallet-service/gen/ledger/v1"
+	"github.com/arguv/go-wallet-service/internal/app"
+	"github.com/arguv/go-wallet-service/internal/app/ports"
+	"github.com/arguv/go-wallet-service/internal/domain"
 )
 
 // ledgerService implements wallet.ledger.v1.Ledger on the use cases. The
