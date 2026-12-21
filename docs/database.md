@@ -18,15 +18,30 @@ Both roles are `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASS
 
 The service enforces the split at startup:
 
-- `serve`, `reconcile`, `prune` and `seed` exit with code 2 if they are
-  connected as a superuser or as the role that owns `ledger_entries`
-  (`CheckRestrictedRole`, `internal/store/postgres/pool.go`).
+- `serve`, `reconcile`, `prune` and `seed` exit with code 2 if the role they
+  connect as could get around the ledger's protections
+  (`CheckRestrictedRole`, `internal/store/postgres/pool.go`). They refuse a role
+  that:
+  - is a superuser or has `BYPASSRLS`;
+  - owns `ledger_entries`, or is a member of the role that owns it (members
+    inherit ownership and could disable the triggers);
+  - can `CREATE` in schema `public`;
+  - holds, directly, through `PUBLIC` or through another role, any of:
+    `UPDATE`, `DELETE`, `TRUNCATE` or `TRIGGER` on `transactions`,
+    `ledger_entries` or `wallets` (table-level; the column-level `UPDATE` on
+    `wallets(balance_minor, updated_at)` is expected); `SELECT`, `UPDATE`,
+    `DELETE`, `TRUNCATE` or `TRIGGER` on `audit_logs`; `INSERT`, `UPDATE`,
+    `DELETE`, `TRUNCATE` or `TRIGGER` on `currencies`; `TRUNCATE` or `TRIGGER`
+    on `idempotency_records`.
+
+  The error lists every problem it found. A role that holds exactly the
+  privileges below, or is a member of `wallet_app` only, passes.
 - `migrate` refuses to connect as `wallet_app`
   (`internal/store/postgres/migrate.go`).
 
 Do not grant `wallet_owner` (or any role that owns objects) to `wallet_app`:
-membership would give it the owner's rights. The bootstrap script removes any
-memberships `wallet_app` holds.
+membership would give it the owner's rights, and the service will refuse to
+start. The bootstrap script removes any memberships `wallet_app` holds.
 
 ## One-time bootstrap
 
